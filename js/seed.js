@@ -7,7 +7,7 @@ MS.seed = function () {
   const U = (src, alt, name, user, caption) => ({ src: 'img/' + src + '.jpg', alt, caption: caption || '', credit: { name, url: 'https://unsplash.com/@' + user } });
   const KH = [U('kh-cover', 'Apartment building among green trees', 'extrastu', 'extrastu'), U('kh-tower', 'Residential tower in morning fog', 'Rohit Bhusan', 'rohitbhusan'), U('kh-balconies', 'Balconies with plants', 'Nguyen Minh', 'ngminh8895')];
   return {
-    version: 8,
+    version: 9,
 
     // National helplines, free from any phone in India. Shown on every society's emergency panel.
     helplines: [
@@ -209,7 +209,11 @@ MS.seed = function () {
 
     docs: [
       { id: 'd-bylaws', soc: 'vv', scope: 'society', type: 'Bye-laws', title: 'Bye-laws of the association', date: '2019-06-10', pages: 24, body: ['Sample text for the demo.', 'Clause 12. A general body meeting shall be called with at least fourteen days’ notice to all members.', 'Clause 18. The managing committee may approve urgent repairs up to ₹50,000 and shall place them before the next general body meeting.', 'Clause 21. Each apartment shall have one vote.'] },
-      { id: 'd-audit', soc: 'vv', scope: 'society', type: 'Accounts', title: 'Audited accounts, 2025-26', date: '2026-08-30', pages: 31, body: ['Sample text for the demo.', 'Income from maintenance: ₹1.74 crore. Other income: ₹2.1 lakh.', 'Expenditure: ₹1.61 crore. Transfer to sinking fund: ₹12 lakh.', 'Sinking fund balance at 31 March 2026: ₹42.6 lakh.'] },
+      { id: 'd-audit', soc: 'vv', scope: 'society', type: 'Accounts', title: 'Audited accounts, 2025-26', date: '2026-08-30', pages: 31, body: ['Sample text for the demo.', 'Income from maintenance: ₹1.74 crore. Other income: ₹2.1 lakh.', 'Expenditure: ₹1.61 crore. Transfer to sinking fund: ₹12 lakh.', 'Sinking fund balance at 31 March 2026: ₹42.6 lakh.',
+          'Expenditure by head: housekeeping ₹28.4 lakh, electricity ₹27.1 lakh, security ₹22.3 lakh, staff salaries ₹16.8 lakh, water ₹14.9 lakh, repairs and plumbing ₹13.5 lakh, sewage treatment ₹11.2 lakh, other ₹9.5 lakh, lift maintenance ₹6.8 lakh, garden ₹3.6 lakh, audit ₹2.7 lakh, office ₹2.1 lakh, pest control ₹2.1 lakh.'],
+        // The same figures as data, so the assistant can show its working (js/assistant-plus.js). Keep in step with `body`.
+        figures: { fy: '2025-26', closes: '2026-03-31', maint: 17400000, other: 210000, exp: 16100000, sink: 1200000, sinkClose: 4260000,
+          heads: [['housekeeping', 2840000], ['electricity', 2710000], ['security', 2230000], ['salaries', 1680000], ['water', 1490000], ['plumbing', 1350000], ['stp', 1120000], ['other', 950000], ['lift', 680000], ['garden', 360000], ['audit', 270000], ['admin', 210000], ['pest', 210000]] } },
       { id: 'd-agm', soc: 'vv', scope: 'society', type: 'Minutes', title: 'Minutes of the AGM, 27 September 2026', date: '2026-09-29', pages: 6, body: ['Sample text for the demo.', 'Present: 118 flats in person, 61 online. Quorum confirmed by the secretary.', 'Item 2. Cauvery reimbursement plan: in favour 251 flats, against 64, abstained 20. Carried (advisory count alongside the show of hands).', 'Item 3. Budget for 2026-27 approved with maintenance unchanged at ₹3.75 per sq ft.'] },
       { id: 'd-mc-nov', soc: 'vv', scope: 'society', type: 'Minutes', title: 'Minutes of the managing committee, 8 November 2026', date: '2026-11-10', pages: 3, body: ['Sample text for the demo.', 'Item 1. October bills reviewed. The treasurer asked for attendance checks on all people-related bills before sign-off.', 'Item 2. Three quotations for the Wing B CCTV were compared. The committee recommends Netra Secure at ₹4,85,000 for its 3-year warranty that includes the recorder. To be put to owners at a special general body meeting.', 'Item 3. STP licence renewal to be filed by 15 December.'] },
       { id: 'd-stp', soc: 'vv', scope: 'society', type: 'Licence', title: 'STP consent to operate', date: '2025-01-16', pages: 2, expires: '2027-01-15', body: ['Sample text for the demo.', 'Consent to operate the sewage treatment plant of 300 KLD capacity.', 'Valid until 15 January 2027.'] },

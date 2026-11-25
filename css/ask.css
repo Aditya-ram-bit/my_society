@@ -1,0 +1,25 @@
+/* Ask as a sheet over the current screen (js/assistant-plus.js). Loads after patterns.css. */
+.ask-sheet { width: min(560px, 100vw); }
+.ask-sheet .sheet-b { display: flex; flex-direction: column; gap: var(--s3); padding: var(--s4) var(--s5); }
+.ask-ctx { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--info-bg); color: var(--brand); font-size: var(--fs-xs); font-weight: 600; }
+.ask-ctx svg { width: 15px; height: 15px; }
+.ask-log { padding: 0; max-width: none; gap: var(--s3); }
+.ask-log .msg { max-width: 100%; }
+.ask-sheet .sheet-f { display: block; padding-top: var(--s3); }
+.ask-foot .chat-suggest { max-width: none; padding-bottom: var(--s2); }
+.ask-form { display: flex; gap: var(--s2); }
+.ask-sheet .sheet-f .ask-form .btn { flex: none; }   /* the sheet footer stretches buttons; not the send button */
+.ask-sheet .sheet-b { min-height: 160px; overflow-x: hidden; }
+.ask-form .input { flex: 1; min-width: 0; }
+.ask-foot .chat-rule { margin-top: var(--s2); font-size: var(--fs-xs); color: var(--ink-3); }
+
+/* Fix: the profile button's `.me` rule (patterns.css) also shrank the user's chat bubbles to a 40px circle */
+.msg.me { display: block; width: auto; height: auto; border-radius: 18px 18px 6px 18px; cursor: auto; }
+
+/* Inside answers: directions, call buttons and lists */
+.msg .ask-acts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: 10px; }
+.msg .ask-acts .btn { min-height: 44px; }
+.msg .ask-acts .btn svg { width: 18px; height: 18px; }
+.msg .ask-call { background: var(--bad-bg); color: var(--bad); border-color: transparent; font-weight: 700; }
+.msg .ask-steps, .msg .ask-list { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.msg table a { color: var(--brand); }

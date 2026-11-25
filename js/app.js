@@ -21,6 +21,7 @@ window.MS = window.MS || {};
     today: ['Today', 'today'], society: ['Society', 'building'], bills: ['Bill queue', 'bill'], decisions: ['Decisions', 'log'], owners: ['Approvals', 'users'], upload: ['Upload', 'upload'], import: ['Member list', 'file'], platform: ['Societies', 'building']
   };
   const label = k => { const l = LABEL[k][0]; return MS.STR[l] ? t(l) : l; };
+  MS.NAV = NAV; MS.navLabel = k => LABEL[k] ? label(k) : k;   // the assistant uses these to give directions
   const badge = k => {
     const soc = S.soc(), r = MS.session.role;
     if (k === 'bills' && ['treasurer', 'chair'].includes(r)) return S.queue(soc).filter(b => b.flag).length;
@@ -114,6 +115,7 @@ window.MS = window.MS || {};
     view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
     app.setAttribute('data-band', res.r.band && (MS.session.role === 'owner') && S.myFlat() ? '1' : '0');
     const title = res.r.title ? res.r.title(res.param) : '';
+    if (res.name !== 'assistant') MS.lastScreen = { name: res.name, param: res.param, title: res.r.band && MS.session.role === 'owner' ? t('nav.home') : title };   // what Ask is looking at
     $('#top-title').textContent = res.r.band && MS.session.role === 'owner' ? t('nav.home') : title;
     document.title = (title ? title + ' · ' : '') + 'MySociety';
     const navKey = res.name.replace(/-$/, '');
@@ -179,14 +181,15 @@ window.MS = window.MS || {};
     q = q.trim(); if (!q) return;
     const key = MS.session.soc + ':' + MS.session.role, log = MS.chats[key] || (MS.chats[key] = []);
     log.push({ who: 'me', text: q }); log.push({ who: 'bot', typing: true });
-    render();
+    if (MS.refreshAsk && document.getElementById('ask-log')) MS.refreshAsk(); else render();
     setTimeout(() => {
       log.pop();
       let a = null;
       try { a = MS.answer(q); } catch (e) { console.error(e); }
       if (!a) a = { html: '<p>I couldn’t find this in ' + esc(S.soc().name) + '’s records. I won’t guess.</p><p style="margin-top:10px"><button class="btn btn-ghost" style="min-height:40px" data-act="request" data-title="' + esc(q) + '">' + I('send') + 'Send to the office</button></p><p class="how">The office answers requests and the answer is added to the record.</p>', sources: [] };
       log.push({ who: 'bot', html: a.html, sources: a.sources });
-      if (location.hash.slice(1) === 'assistant') render();
+      if (MS.refreshAsk && document.getElementById('ask-log')) MS.refreshAsk();
+      else if (location.hash.slice(1) === 'assistant') render();
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 50 : 650);
   }
 
@@ -271,7 +274,7 @@ window.MS = window.MS || {};
     request: el => { A.request(S.soc(), el.dataset.title); U.toast('Sent to the office. Track it under My requests.', 'send'); el.disabled = true; },
     'new-request': () => U.sheet('New request', '<form data-form="req" class="stack"><label class="field"><span>What do you need?</span><textarea class="textarea" id="req-text" name="q" required maxlength="300" placeholder="For example: a copy of the lift contract"></textarea></label><button class="btn btn-primary btn-block" type="submit">' + I('send') + 'Send to the office</button></form>'),
     suggest: el => askAssistant(el.dataset.q),
-    'go-ask': () => go('assistant'),
+    'go-ask': () => (MS.openAsk ? MS.openAsk() : go('assistant')),
     'go-more': () => go('more'),
     notes: () => { const list = notes(); U.sheet('Notifications', list.length ? '<ul class="rows notes" style="margin:-8px -24px">' + list.map(n => '<li><a class="row" href="#' + n.href + '" data-act="sheet-close-go"><div class="row-ico"' + (n.tone === 'bad' ? ' style="color:var(--bad);background:var(--bad-bg)"' : '') + '>' + I(n.icon) + '</div><div class="row-main"><b>' + esc(n.title) + '</b><small>' + esc(n.sub) + '</small></div>' + I('chev', 'chev') + '</a></li>').join('') + '</ul>' : U.empty('bell', 'You’re all caught up', 'New decisions, votes and notices will appear here.')); },
     lang: el => { MS.session.lang = el.dataset.l || el.dataset.v; MS.save(); U.closeSheet(); render({ shell: true }); },

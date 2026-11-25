@@ -157,14 +157,14 @@ window.MS = window.MS || {};
     render() {
       const key = MS.session.soc + ':' + MS.session.role, log = MS.chats[key] || (MS.chats[key] = []);
       const soc = S.soc();
-      const intro = '<div class="msg bot"><p>Ask me about ' + esc(soc.name) + '. I answer from the society’s records and show where each answer comes from. I can’t approve, hold or vote; people do that.</p><p class="how">Answers are in English for now.</p></div>';
+      const intro = '<div class="msg bot"><p>Ask me about ' + esc(soc.name) + '. I answer from the society’s records and show where each answer comes from. I can’t approve, hold or vote; people do that.</p><p class="how">Ask in English, ಕನ್ನಡ or हिन्दी. I can also explain the screen you came from, or show you where something is.</p></div>';
       return '<div class="chat"><div class="chat-log" id="chat-log" aria-live="polite">' + intro + log.map(MS.msgHtml).join('') + '</div>' +
         '<div class="chat-bar"><div class="chat-suggest" aria-label="Suggested questions">' + MS.assistantSuggest(MS.session.role).map(q => '<button data-act="suggest" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div><form data-form="chat"><label class="sr" for="chat-in">' + esc(t('ask.ph')) + '</label><input class="input" id="chat-in" name="q" autocomplete="off" maxlength="300" placeholder="' + esc(t('ask.ph')) + '"><button class="btn btn-primary" type="submit" aria-label="Send" style="padding:0 18px">' + I('send') + '</button></form><p class="chat-rule" style="margin-top:8px">' + esc(t('ask.rule')) + '</p></div></div>';
     }
   };
   MS.msgHtml = (m) => m.who === 'me' ? '<div class="msg me">' + esc(m.text) + '</div>'
     : m.typing ? '<div class="msg bot"><span class="typing"><i></i><i></i><i></i></span></div>'
-    : '<div class="msg bot">' + m.html + (m.sources && m.sources.length ? '<div class="srcs">' + m.sources.map(s => '<a class="srcchip" href="' + esc(s.href) + '">' + I('doc') + esc(s.label) + '</a>').join('') + '</div>' : '') + '</div>';
+    : '<div class="msg bot">' + m.html + (m.sources && m.sources.length ? '<div class="srcs">' + m.sources.map(s => '<a class="srcchip" href="' + esc(s.href) + '" data-act="sheet-close-go">' + I('doc') + esc(s.label) + '</a>').join('') + '</div>' : '') + '</div>';
 
   /* ---------- MORE ---------- */
   R.more = {
