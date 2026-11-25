@@ -137,10 +137,27 @@ MS.STR = {
   'near.from': ['Walking times from the {f}.', '{f} ನಿಂದ ನಡಿಗೆಯ ಸಮಯ.', '{f} से पैदल समय।'],
   'near.hint': ['Hover or tap a place in the drawing to see its distance.', 'ದೂರ ನೋಡಲು ಚಿತ್ರದಲ್ಲಿನ ಸ್ಥಳವನ್ನು ಒತ್ತಿ.', 'दूरी देखने के लिए चित्र में किसी जगह पर टैप करें।'],
   'near.walk': ['{n} min walk', '{n} ನಿಮಿಷ ನಡಿಗೆ', '{n} मिनट पैदल'],
-  'near.km': ['{n} km away', '{n} ಕಿ.ಮೀ ದೂರ', '{n} किमी दूर'],
+  'near.km': ['{n} away', '{n} ದೂರ', '{n} दूर'],
   'near.unchecked': ['Not yet checked', 'ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ', 'अभी जाँचा नहीं'],
   'near.checked': ['Checked', 'ಪರಿಶೀಲಿಸಲಾಗಿದೆ', 'जाँचा गया'],
-  'near.all': ['All places and where the times come from', 'ಎಲ್ಲಾ ಸ್ಥಳಗಳು ಮತ್ತು ಸಮಯದ ಮೂಲ', 'सभी जगहें और समय का स्रोत']
+  'near.all': ['All places and where the times come from', 'ಎಲ್ಲಾ ಸ್ಥಳಗಳು ಮತ್ತು ಸಮಯದ ಮೂಲ', 'सभी जगहें और समय का स्रोत'],
+
+  // Emergency (drafts for native review)
+  'sos.title': ['In an emergency', 'ತುರ್ತು ಸಂದರ್ಭದಲ್ಲಿ', 'आपात स्थिति में'],
+  'sos.free': ['Free from any phone, day and night.', 'ಯಾವುದೇ ಫೋನ್‌ನಿಂದ ಉಚಿತ, ಹಗಲು ರಾತ್ರಿ.', 'किसी भी फ़ोन से मुफ़्त, दिन-रात।'],
+  'sos.car': ['{n} min by car', 'ಕಾರಿನಲ್ಲಿ {n} ನಿಮಿಷ', 'कार से {n} मिनट'],
+  'sos.dir': ['Directions', 'ದಾರಿ', 'रास्ता'],
+  'sos.all': ['All helplines and nearby services', 'ಎಲ್ಲಾ ಸಹಾಯವಾಣಿಗಳು ಮತ್ತು ಹತ್ತಿರದ ಸೇವೆಗಳು', 'सभी हेल्पलाइन और पास की सेवाएँ'],
+  'sos.hospital': ['Nearest hospital', 'ಹತ್ತಿರದ ಆಸ್ಪತ್ರೆ', 'सबसे नज़दीकी अस्पताल'],
+  'sos.police': ['Police station', 'ಪೊಲೀಸ್ ಠಾಣೆ', 'पुलिस थाना'],
+  'sos.fire': ['Fire station', 'ಅಗ್ನಿಶಾಮಕ ಠಾಣೆ', 'फ़ायर स्टेशन'],
+  'help.112': ['Emergency: police, fire, ambulance', 'ತುರ್ತು: ಪೊಲೀಸ್, ಅಗ್ನಿಶಾಮಕ, ಆಂಬ್ಯುಲೆನ್ಸ್', 'आपातकाल: पुलिस, फ़ायर, एम्बुलेंस'],
+  'help.108': ['Ambulance', 'ಆಂಬ್ಯುಲೆನ್ಸ್', 'एम्बुलेंस'],
+  'help.101': ['Fire', 'ಅಗ್ನಿಶಾಮಕ', 'फ़ायर ब्रिगेड'],
+  'help.1091': ['Women helpline', 'ಮಹಿಳಾ ಸಹಾಯವಾಣಿ', 'महिला हेल्पलाइन'],
+  'help.1098': ['Child helpline', 'ಮಕ್ಕಳ ಸಹಾಯವಾಣಿ', 'चाइल्ड हेल्पलाइन'],
+  'help.1912': ['Power cut (BESCOM)', 'ವಿದ್ಯುತ್ ಕಡಿತ (ಬೆಸ್ಕಾಂ)', 'बिजली गुल (बेस्कॉम)'],
+  'help.1916': ['Water supply (BWSSB)', 'ನೀರು ಸರಬರಾಜು (ಜಲಮಂಡಳಿ)', 'पानी की आपूर्ति (BWSSB)']
 };
 
 MS.lang = 'en';

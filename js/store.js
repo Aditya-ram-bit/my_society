@@ -94,11 +94,17 @@ window.MS = window.MS || {};
   // Neighbourhood places, nearest first. Null when the society has none on record.
   S.near = (soc) => (soc.near && soc.near.places && soc.near.places.length ? soc.near : null);
   S.nearPlaces = (soc) => { const n = S.near(soc); return n ? n.places.slice().sort((a, b) => a.min - b.min) : []; };
+  // Emergency services by road, nearest first; helplines = national ones plus the society's local numbers
+  S.emergency = (soc) => (soc.emergency && soc.emergency.places || []).slice().sort((a, b) => a.car - b.car);
+  S.helplines = (soc) => (MS.db.helplines || []).concat((soc.emergency && soc.emergency.local) || []);
+  // Google Maps directions from the society's pin (no personal data in the link)
+  S.directions = (soc, q, mode) => 'https://www.google.com/maps/dir/?api=1&origin=' + encodeURIComponent((soc.near && soc.near.at) || soc.name + ', ' + soc.city) + '&destination=' + encodeURIComponent(q) + '&travelmode=' + (mode || 'driving');
 
   const A = MS.act = {};
   // Secretary or President confirms a walking time; their name goes on the record. A second click undoes it.
   A.checkPlace = (socId, placeId) => {
-    const s = S.soc(socId), p = S.near(s) && s.near.places.find(x => x.id === placeId); if (!p) return null;
+    const s = S.soc(socId), all = ((s.near && s.near.places) || []).concat((s.emergency && s.emergency.places) || []);
+    const p = all.find(x => x.id === placeId); if (!p) return null;
     const role = MS.session.role === 'chair' ? 'President' : 'Secretary';
     if (p.checkedBy) { p.checkedBy = null; p.checkedAt = null; }
     else { p.checkedBy = S.person(s, MS.session.role) + ', ' + role; p.checkedAt = nowIso(); }

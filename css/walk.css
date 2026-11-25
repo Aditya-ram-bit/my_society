@@ -23,6 +23,7 @@
   --w-cloud: var(--surface);
   --w-cloud-line: var(--rule-2);
   --w-halo: var(--surface);
+  --w-cross: light-dark(#c62828, #f08f80);
   display: block; width: 100%; height: auto; overflow: visible;
   font-family: var(--font-body);
 }
@@ -30,7 +31,7 @@
   --w-ink: var(--gold-400); --w-wall: #4a1c3a; --w-roof: var(--gold-400); --w-door: var(--plum-900);
   --w-stone: #3d1631; --w-hill: #45193a; --w-win: #5e2a4d; --w-lit: #f2d58f; --w-water: #5a2a4f; --w-leaf: #4d2140;
   --w-route: var(--gold-200); --w-walker: #f2d58f; --w-label: #ffffff; --w-muted: var(--gold-200); --w-hot: #f2d58f;
-  --w-pin: var(--gold-400); --w-pin-ink: var(--plum-900); --w-cloud: #4a1c3a; --w-cloud-line: #c9a55a80; --w-halo: var(--band);
+  --w-pin: var(--gold-400); --w-pin-ink: var(--plum-900); --w-cloud: #4a1c3a; --w-cloud-line: #c9a55a80; --w-halo: var(--band); --w-cross: #f26b5b;
 }
 
 .walk .w-art { stroke: var(--w-ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
@@ -45,6 +46,7 @@
 .walk .w-lit { fill: var(--w-lit); stroke-width: 1.1; }
 .walk .w-flag { stroke-width: .9; }
 .walk .w-bulb { stroke-width: .8; }
+.walk .w-cross { fill: var(--w-cross); stroke: none; }
 .walk .w-water { fill: var(--w-water); stroke-width: 1.1; }
 .walk .w-leaf { fill: var(--w-leaf); }
 .walk .w-ground { fill: none; stroke-width: 1.8; }
@@ -88,8 +90,24 @@
 
 /* ============ Around your flat (home) and the Neighbourhood page ============ */
 .tag.warn-tag { background: var(--warn-bg); color: var(--warn); }
-/* Phone order on the owner home (patterns.css sets 1-6): after spending, before notices */
-@media (max-width: 899px) { .home .near-panel { order: 5; } .home .o-notices { order: 7; } }
+/* Phone order on the owner home (patterns.css sets 1-6): emergency right after the greeting,
+   "Around your flat" after spending, then notices */
+@media (max-width: 899px) { .home .sos-panel { order: 1; } .home .near-panel { order: 5; } .home .o-notices { order: 7; } }
+
+/* ============ Emergency ============ */
+.sos-calls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); padding: 0 var(--s5) var(--s2); }
+.sos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s3); padding-bottom: var(--s4); }
+.pad-x { padding-inline: var(--s5); }
+.sos-call { display: grid; gap: 2px; align-content: center; min-height: 64px; padding: var(--s3) var(--s4); border-radius: var(--r-md); border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color var(--t-fast), background var(--t-fast); }
+.sos-call:hover { border-color: var(--bad); }
+.sos-call:focus-visible { outline: 2px solid var(--bad); outline-offset: 2px; }
+.sos-call .sos-n { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.1; color: var(--bad); font-variant-numeric: tabular-nums; }
+.sos-call .sos-l { font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.3; }
+.sos-call.main { background: var(--bad-bg); border-color: transparent; }
+.sos-row .row-main small { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .06em; }
+.sos-dir { display: grid; justify-items: end; min-height: var(--tap); align-content: center; text-decoration: none; color: var(--ink); font-weight: 600; }
+.sos-dir small { color: var(--brand); font-weight: 600; font-size: var(--fs-xs); }
+.src-link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 .near-panel .row-end { display: grid; justify-items: end; font-weight: 600; }
 .near-panel .row-end small { font-weight: 400; color: var(--ink-3); font-size: var(--fs-xs); }
 .panel-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s5); border-top: 1px solid var(--rule); font-size: var(--fs-sm); font-weight: 600; color: var(--brand); text-decoration: none; }
@@ -98,6 +116,7 @@
 .near-page .walk-panel { padding: var(--s5) 2.5% var(--s4); margin-bottom: var(--s5); }
 .near-page .walk-panel .faint { text-align: center; margin-top: var(--s2); }
 .near-page .panel + .panel, .near-page .near-foot { margin-top: var(--s5); }
+.near-page #emergency { margin-bottom: var(--s5); }
 .table-scroll { overflow-x: auto; }
 .near-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: var(--fs-sm); }
 .near-table th, .near-table td { padding: var(--s3) var(--s3); text-align: left; border-top: 1px solid var(--rule); vertical-align: middle; }

@@ -115,6 +115,7 @@ window.MS = window.MS || {};
           (nx ? kpi('meeting-' + nx.id, null, 'meet', esc(U.date(nx.when, { day: 'numeric', month: 'short' })), nx.title, '<span class="tag dark">' + esc(t('home.online')) + '</span>') : '') +
           kpi('statement', null, 'check', U.inr(dues), t('home.dues', { f: f.flat }), '<span class="tag ok">' + esc(dues ? t('stmt.dues') : t('home.settled')) + '</span>') +
         '</div>' +
+        (MS.sosPanel ? MS.sosPanel(soc) : '') +
         (p ? '<section class="panel pad poll-card o-poll"><div class="tags"><span class="tag gold">' + I('vote') + esc(t('home.poll')) + '</span><span class="tag">' + esc(t('home.ends', { n: daysTo(p.closes) })) + '</span></div><h2><a href="#proposal-' + p.id + '" style="color:inherit;text-decoration:none">' + esc(p.title) + '</a></h2>' +
           MS.pollBlock(p, soc, { noNote: true }).replace(/<form[\s\S]*<\/form>/, '<a class="btn btn-primary btn-block" style="margin-top:16px" href="#proposal-' + p.id + '">' + I('vote') + esc(p.myVote ? t('c.open') : t('poll.castFlat', { f: f.flat })) + '</a>') + '</section>' : '') +
         (MS.nearPanel ? MS.nearPanel(soc) : '') +

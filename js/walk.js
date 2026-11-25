@@ -11,10 +11,13 @@ window.MS = window.MS || {};
     school: { hit: [204, 104, 126, 160], lbl: [267, 126] },
     station: { hit: [352, 116, 162, 148], lbl: [435, 136] },
     gate: { hit: [560, 126, 120, 138], lbl: [620, 142] },
-    temple: { hit: [722, 112, 170, 152], lbl: [805, 130] },
+    hospital: { hit: [722, 112, 170, 152], lbl: [805, 128] },
     lake: { hit: [920, 120, 270, 144], lbl: [1065, 200] }
   };
   const ROUTE = 'M100 262C100 274 112 279 130 279L920 279C944 279 956 272 962 264';
+
+  // 0.95 → "950 m", 2.8 → "2.8 km"
+  U.dist = (km) => km < 1 ? Math.round(km * 100) * 10 + ' m' : km.toFixed(1) + ' km';
 
   const r = (cls, x, y, w, h, extra) => '<rect class="' + cls + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"' + (extra || '') + '/>';
   const p = (cls, d) => '<path class="' + cls + '" d="' + d + '"/>';
@@ -39,14 +42,14 @@ window.MS = window.MS || {};
         p('w-roof', 'M590 198Q620 176 650 198V208Q620 188 590 208Z') +
         p('w-thin', 'M590 224H650M590 244H650M598 224V262M606 224V262M614 224V262M622 224V262M630 224V262M638 224V262M646 224V262') +
         p('w-line', 'M582 184V164M658 184V164') + p('w-lit w-flag', 'M582 165H595L592 169L595 173H582Z') + p('w-lit w-flag', 'M658 165H645L648 169L645 173H658Z'),
-      // Venugopala Swamy temple: tiered gopuram, compound wall, small vimana, flag mast with a lamp
-      temple: r('w-stone', 730, 246, 150, 16) + r('w-wall', 738, 226, 134, 20) +
-        p('w-wall', 'M777 246V214H833V246Z') + p('w-wall', 'M781 214V200H829V214Z') + p('w-wall', 'M786 200V188H824V200Z') +
-        p('w-wall', 'M791 188V178H819V188Z') + p('w-wall', 'M796 178V170H814V178Z') + p('w-roof', 'M792 171Q805 156 818 171Z') +
-        p('w-line', 'M799 164V159M805 161V154M811 164V159') + p('w-thin', 'M786 220V240M824 220V240M790 204V210M820 204V210') +
-        p('w-door', 'M796 246V231Q805 222 814 231V246Z') + r('w-wall', 846, 214, 20, 12) + p('w-roof', 'M843 215L856 204L869 215Z') +
-        p('w-line', 'M752 226V188') + p('w-thin', 'M747 194H757M748 201H756') +
-        '<circle class="w-lit w-bulb" cx="752" cy="185" r="2.6">' + blink('2.6s') + '</circle>',
+      // Hospital: two-storey block, red cross sign on the roof, canopy over the entrance, ambulance bay light
+      hospital: r('w-wall', 742, 200, 126, 62) + r('w-stone', 738, 196, 134, 6) + r('w-wall', 772, 178, 66, 18) + r('w-stone', 768, 174, 74, 6) +
+        r('w-wall', 795, 151, 20, 20, ' rx="3"') + '<path class="w-cross" d="M802 154h6v6h6v6h-6v6h-6v-6h-6v-6h6z"/>' +
+        [[752, 208, 1], [770, 208, 0], [788, 208, 0], [822, 208, 0], [840, 208, 1], [858, 208, 0], [752, 226, 0], [858, 226, 1]]
+          .map(w => r(w[2] ? 'w-lit' : 'w-win', w[0], w[1], 10, 11, ' rx="1.5"')).join('') +
+        r('w-win', 782, 182, 12, 9, ' rx="1"') + r('w-win', 816, 182, 12, 9, ' rx="1"') +
+        p('w-roof', 'M780 244H830L834 237H776Z') + r('w-door', 795, 244, 20, 18, ' rx="1.5"') +
+        '<circle class="w-lit w-bulb" cx="852" cy="244" r="3">' + blink('1.6s') + '</circle>',
       // Puttenahalli Lake: water on a low bank, trees, a wading bird, birds overhead
       lake: p('w-hill', 'M900 262C930 246 980 240 1060 240C1130 240 1170 248 1200 262Z') +
         p('w-water', 'M960 262C975 252 1010 248 1060 248C1110 248 1150 252 1172 262Z') + p('w-thin', 'M996 256H1020M1066 253H1096M1118 258H1138') +
@@ -83,7 +86,7 @@ window.MS = window.MS || {};
     const D = drawings(motion);
     const places = near.places.filter(pl => SLOT[pl.id]);
     const spots = places.map(pl => {
-      const s = SLOT[pl.id], walk = t('near.walk', { n: pl.min }), dist = t('near.km', { n: pl.km.toFixed(1) });
+      const s = SLOT[pl.id], walk = t('near.walk', { n: pl.min }), dist = t('near.km', { n: U.dist(pl.km) });
       return '<g class="spot" data-act="walk-spot" tabindex="0" role="button" aria-pressed="false" aria-label="' + esc(pl.name + ', ' + walk + ', ' + dist) + '">' +
         '<rect class="w-hit" x="' + s.hit[0] + '" y="' + s.hit[1] + '" width="' + s.hit[2] + '" height="' + s.hit[3] + '"/>' +
         '<g class="w-lift">' + D[pl.id] + '</g>' +

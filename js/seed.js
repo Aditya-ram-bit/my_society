@@ -7,7 +7,16 @@ MS.seed = function () {
   const U = (src, alt, name, user, caption) => ({ src: 'img/' + src + '.jpg', alt, caption: caption || '', credit: { name, url: 'https://unsplash.com/@' + user } });
   const KH = [U('kh-cover', 'Apartment building among green trees', 'extrastu', 'extrastu'), U('kh-tower', 'Residential tower in morning fog', 'Rohit Bhusan', 'rohitbhusan'), U('kh-balconies', 'Balconies with plants', 'Nguyen Minh', 'ngminh8895')];
   return {
-    version: 7,
+    version: 8,
+
+    // National helplines, free from any phone in India. Shown on every society's emergency panel.
+    helplines: [
+      { n: '112', k: 'help.112', main: true },
+      { n: '108', k: 'help.108', main: true },
+      { n: '101', k: 'help.101' },
+      { n: '1091', k: 'help.1091' },
+      { n: '1098', k: 'help.1098' }
+    ],
     societies: [
       {
         id: 'vv', name: 'Veracious Vanivillas', initials: 'VV', city: 'Bengaluru', state: 'Karnataka',
@@ -20,17 +29,31 @@ MS.seed = function () {
         committee: { chair: 'K. Murthy', secretary: 'R. Hegde', treasurer: 'S. Narayan', office: 'Lakshmi Rao' },
         reserves: 4860000,
         photos: { cover: null, gallery: [] },  // add { src: 'img/vv-cover.jpg', alt: '...' } once real photos arrive
-        // Neighbourhood walk (js/walk.js). Times and distances are map estimates until the secretary checks them.
-        // `id` picks the drawing: school | station | gate | temple | lake. Shown on the home band while there is no cover photo.
+        // Neighbourhood walk (js/walk.js). Walking routes from Google Maps (26 Nov 2026), shown as "Not yet checked"
+        // until the secretary confirms them. `id` picks the drawing: school | station | gate | hospital | lake.
+        // `at` is the society's map pin, used only to open directions in Google Maps.
         near: {
-          from: 'Main gate, Doddaballapur Main Road',
+          from: 'Main gate, Doddaballapura Main Road',
+          at: '13.1216631,77.5771658',
           showOnBand: true,
           places: [
-            { id: 'school', name: 'Kendriya Vidyalaya', kind: 'School', km: 0.3, min: 4, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null },
-            { id: 'station', name: 'Yelahanka Junction', kind: 'Railway station', km: 4.5, min: 60, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null },
-            { id: 'gate', name: 'CRPF Campus', kind: 'Landmark, main gate', km: 0.5, min: 7, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null },
-            { id: 'temple', name: 'Venugopala Swamy Temple', kind: 'Temple, Yelahanka old town', km: 2.5, min: 35, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null },
-            { id: 'lake', name: 'Puttenahalli Lake', kind: 'Lake and bird area', km: 1.0, min: 15, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null }
+            { id: 'school', name: 'Kendriya Vidyalaya CRPF', kind: 'School', km: 0.95, min: 13, q: 'Kendriya Vidyalaya CRPF, Yelahanka', src: 'Google Maps walking route, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'station', name: 'Yelahanka Junction', kind: 'Railway station', km: 4.3, min: 58, q: 'Yelahanka Junction railway station', src: 'Google Maps walking route, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'gate', name: 'CRPF Group Centre', kind: 'Landmark, main gate', km: 0.35, min: 6, q: 'GC CRPF Bangalore Yelahanka', src: 'Google Maps walking route, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'hospital', name: 'SLV Prasad Hospital', kind: 'Multispeciality hospital, open 24 hours', km: 2.4, min: 33, q: 'SLV Prasad Multispeciality Hospital, Yelahanka', src: 'Google Maps walking route, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'lake', name: 'Puttanahalli Lake', kind: 'Lake and bird area', km: 2.8, min: 38, q: 'Puttanahalli Lake, Yelahanka', src: 'Google Maps walking route, 26 Nov 2026', checkedBy: null, checkedAt: null }
+          ]
+        },
+        // Emergency services by road (Google Maps driving routes, 26 Nov 2026). Local numbers besides the national helplines.
+        emergency: {
+          local: [{ n: '1912', k: 'help.1912' }, { n: '1916', k: 'help.1916' }],
+          places: [
+            { id: 'e-slv', type: 'hospital', name: 'SLV Prasad Multispeciality Hospital', kind: 'Open 24 hours', km: 3.1, car: 7, q: 'SLV Prasad Multispeciality Hospital, Yelahanka', src: 'Google Maps driving route, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'e-neha', type: 'hospital', name: 'Neha Prakash Hospital', kind: 'Open 24 hours', km: 3.5, car: 8, q: 'Neha Prakash Hospital, Yelahanka', src: 'Google Maps driving route, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'e-gh', type: 'hospital', name: 'General Hospital Yelahanka', kind: 'Government hospital. Outpatients from 9:30 am', km: 4.7, car: 8, q: 'General Hospital Yelahanka', src: 'Google Maps driving route, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'e-manipal', type: 'hospital', name: 'Manipal Hospital Yelahanka', kind: 'Open 24 hours', km: 9.3, car: 15, tollFree: '1800 102 4647', q: 'Manipal Hospital Yelahanka', src: 'Google Maps driving route, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'e-police', type: 'police', name: 'Yelahanka New Town Police Station', kind: 'Police station', km: 3.4, car: 8, q: 'Yelahanka New Town Police Station', src: 'Google Maps driving route, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'e-fire', type: 'fire', name: 'Yelahanka Fire Station', kind: 'Fire and emergency services', km: 8.5, car: 15, q: 'Yelahanka Fire Station', src: 'Google Maps driving route, 26 Nov 2026', checkedBy: null, checkedAt: null }
           ]
         }
       },
