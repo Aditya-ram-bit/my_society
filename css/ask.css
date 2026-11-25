@@ -4,11 +4,21 @@
 .ask-ctx { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--info-bg); color: var(--brand); font-size: var(--fs-xs); font-weight: 600; }
 .ask-ctx svg { width: 15px; height: 15px; }
 .ask-log { padding: 0; max-width: none; gap: var(--s3); }
+.ask-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); flex-wrap: wrap; }
+.voice-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink-2); font: 500 var(--fs-xs) var(--font-body); cursor: pointer; }
+.voice-toggle svg { width: 16px; height: 16px; }
+.voice-toggle[aria-pressed="true"] { border-color: var(--brand); color: var(--brand); background: var(--info-bg); }
+.voice-mic { flex: none; min-width: 48px; padding: 0 12px; }
+.voice-mic svg { width: 20px; height: 20px; }
+.voice-mic.listening { border-color: var(--bad); color: var(--bad); background: var(--bad-bg); animation: pulse-mic 1.2s ease-in-out infinite; }
+@keyframes pulse-mic { 50% { box-shadow: 0 0 0 6px var(--bad-bg); } }
+@media (prefers-reduced-motion: reduce) { .voice-mic.listening { animation: none; } }
+.voice-note { font-size: var(--fs-xs); color: var(--ink-3); margin: 0; }
 .ask-log .msg { max-width: 100%; }
 .ask-sheet .sheet-f { display: block; padding-top: var(--s3); }
 .ask-foot .chat-suggest { max-width: none; padding-bottom: var(--s2); }
 .ask-form { display: flex; gap: var(--s2); }
-.ask-sheet .sheet-f .ask-form .btn { flex: none; }   /* the sheet footer stretches buttons; not the send button */
+.ask-sheet .sheet-f .ask-form .btn { flex: none; min-width: 48px; }   /* the sheet footer stretches buttons; not the send button */
 .ask-sheet .sheet-b { min-height: 160px; overflow-x: hidden; }
 .ask-form .input { flex: 1; min-width: 0; }
 .ask-foot .chat-rule { margin-top: var(--s2); font-size: var(--fs-xs); color: var(--ink-3); }
@@ -23,3 +33,6 @@
 .msg .ask-call { background: var(--bad-bg); color: var(--bad); border-color: transparent; font-weight: 700; }
 .msg .ask-steps, .msg .ask-list { margin: 6px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .msg table a { color: var(--brand); }
+.msg .ask-hits { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.msg .ask-hits li { padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); line-height: 1.5; }
+.msg .ask-hits a { color: var(--brand); }

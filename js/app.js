@@ -188,6 +188,7 @@ window.MS = window.MS || {};
       try { a = MS.answer(q); } catch (e) { console.error(e); }
       if (!a) a = { html: '<p>I couldn’t find this in ' + esc(S.soc().name) + '’s records. I won’t guess.</p><p style="margin-top:10px"><button class="btn btn-ghost" style="min-height:40px" data-act="request" data-title="' + esc(q) + '">' + I('send') + 'Send to the office</button></p><p class="how">The office answers requests and the answer is added to the record.</p>', sources: [] };
       log.push({ who: 'bot', html: a.html, sources: a.sources });
+      if (MS.voice) MS.voice.onAnswer(a, MS.answerLang);
       if (MS.refreshAsk && document.getElementById('ask-log')) MS.refreshAsk();
       else if (location.hash.slice(1) === 'assistant') render();
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 50 : 650);

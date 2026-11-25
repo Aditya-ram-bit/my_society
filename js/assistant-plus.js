@@ -199,7 +199,7 @@ window.MS = window.MS || {};
 
   /* ---------- emergency and nearby places ---------- */
   function sosAnswer(q, soc) {
-    const words = ['emergency', 'ambulance', 'hospital', 'doctor', 'police', 'fire station', 'fire brigade', 'accident', 'help me', 'urgent', 'helpline', 'toll free', 'toll-free',
+    const words = ['emergency', 'ambulance', 'hospital', 'doctor', 'police', 'fire station', 'fire brigade', 'accident', 'helpline', 'toll free', 'toll-free',
       'ತುರ್ತು', 'ಆಂಬ್ಯುಲೆನ್ಸ್', 'ಆಸ್ಪತ್ರೆ', 'ವೈದ್ಯ', 'ಪೊಲೀಸ್', 'ಅಗ್ನಿಶಾಮಕ', 'ಅಪಘಾತ', 'ಸಹಾಯವಾಣಿ', 'आपात', 'एम्बुलेंस', 'अस्पताल', 'डॉक्टर', 'पुलिस', 'फ़ायर', 'दुर्घटना', 'हेल्पलाइन'];
     if (!has(q, words)) return null;
     const em = S.emergency(soc);
@@ -215,7 +215,8 @@ window.MS = window.MS || {};
   function nearAnswer(q, soc) {
     if (!S.near(soc)) return null;
     const places = S.nearPlaces(soc);
-    const named = places.find(p => has(q, [p.name.toLowerCase()].concat(p.name.toLowerCase().split(' ').filter(w => w.length > 4))));
+    const generic = ['yelahanka', 'centre', 'group', 'junction', 'hospital'];
+    const named = places.find(p => has(q, [p.name.toLowerCase()].concat(p.name.toLowerCase().split(' ').filter(w => w.length > 4 && !generic.includes(w)))));
     if (!named && !has(q, ['how far', 'distance', 'walk', 'nearby', 'near ', 'close to', 'school', 'lake', 'station', 'ದೂರ', 'ಹತ್ತಿರ', 'ನಡಿಗೆ', 'ಶಾಲೆ', 'ಕೆರೆ', 'दूर', 'पास', 'पैदल', 'स्कूल', 'झील', 'स्टेशन'])) return null;
     const pick = named || places.find(p => (has(q, ['school', 'ಶಾಲೆ', 'स्कूल']) && p.id === 'school') || (has(q, ['lake', 'ಕೆರೆ', 'झील']) && p.id === 'lake') || (has(q, ['station', 'ನಿಲ್ದಾಣ', 'स्टेशन']) && p.id === 'station'));
     const checked = places.filter(p => p.checkedBy).length;
@@ -225,7 +226,7 @@ window.MS = window.MS || {};
   }
 
   /* ---------- audited accounts, with the working ---------- */
-  const AUDITWORDS = ['audit', 'audited', 'annual account', 'last year', 'previous year', 'financial year', '2025-26', '2025', 'balance sheet', 'surplus', 'deficit', 'income', 'realis', 'collection rate', 'per flat', 'each flat', 'sinking fund',
+  const AUDITWORDS = ['audit', 'audited', 'annual account', 'last year', 'previous year', 'financial year', '2025-26', 'balance sheet', 'surplus', 'deficit', 'annual income', 'realis', 'collection rate', 'per flat', 'each flat', 'sinking fund',
     'ಲೆಕ್ಕಪರಿಶೋಧ', 'ಆಡಿಟ್', 'ವಾರ್ಷಿಕ', 'ಕಳೆದ ವರ್ಷ', 'ಆದಾಯ', 'ಉಳಿತಾಯ', 'ವಸೂಲಿ', 'ಪ್ರತಿ ಫ್ಲ್ಯಾಟ್', 'ಸಿಂಕಿಂಗ್',
     'ऑडिट', 'सालाना', 'पिछले साल', 'पिछला साल', 'आय', 'बचत', 'वसूली', 'हर फ्लैट', 'प्रति फ्लैट', 'सिंकिंग'];
   const CATWORDS = {
@@ -290,21 +291,33 @@ window.MS = window.MS || {};
   };
 
   /* ---------- the wrapper ---------- */
+  /* Order: exact helpers first (directions, this screen, emergency, audited sums, distances), then the agent's search
+     across every record, then the original keyword answers as a last resort. Follow-ups reuse the last question. */
   MS.answer = function (raw) {
-    const soc = S.soc(), q = raw.toLowerCase().trim();
+    const soc = S.soc(), agent = MS.agent;
+    const ex = agent ? agent.expand(raw) : { q: raw, followUp: false };
+    const full = ex.q, q = full.toLowerCase().trim();
     const prev = MS.lang; LANG = detect(raw); MS.lang = LANG;   // compose in the question's language, then restore
+    MS.answerLang = LANG;   // voice.js reads the answer in this language
+    const last = agent ? agent.last() : {};
+    const done = (a) => { if (a && agent) agent.remember(full, a); return a; };
     try {
-      if (MS.session.role !== 'tenant') {
-        const a = navAnswer(q) || screenAnswer(q, soc) || sosAnswer(q, soc) || auditAnswer(q, soc) || nearAnswer(q, soc);
-        if (a) return a;
-      } else {
-        const a = navAnswer(q) || sosAnswer(q, soc); if (a) return a;
-      }
+      const own = (q2) => MS.session.role !== 'tenant'
+        ? navAnswer(q2) || screenAnswer(q2, soc) || sosAnswer(q2, soc) || auditAnswer(q2, soc) || nearAnswer(q2, soc)
+        : navAnswer(q2) || sosAnswer(q2, soc);
+      let a = own(q);   // q is the full question, with the last one prepended for a follow-up
+      if (a && last.lastHtml && a.html === last.lastHtml) a = null;   // never give the same answer twice in a row
+      if (a) return done(a);
+      const g = agent ? agent.answer(full, LANG, { followUp: ex.followUp }) : null;
+      if (g && g.score >= 4) return done(g);
       // The original answers know a few Kannada and Hindi words; add English hints for common ones before handing over
       const hints = Object.keys(SYN).filter(w => q.includes(w)).map(w => SYN[w]).join(' ');
-      const b = legacy ? legacy(hints ? raw + ' ' + hints : raw) : null;
-      if (b && LANG !== 'en') b.html = '<p class="how">' + esc(tr('englishOnly')) + '</p>' + b.html;
-      return b;
+      const b = legacy ? legacy(hints ? full + ' ' + hints : full) : null;
+      if (b && !(last.lastHtml && b.html === last.lastHtml) && !g) {
+        if (LANG !== 'en') b.html = '<p class="how">' + esc(tr('englishOnly')) + '</p>' + b.html;
+        return done(b);
+      }
+      return done(g || null);
     } finally { MS.lang = prev; }
   };
 
@@ -327,10 +340,10 @@ window.MS = window.MS || {};
   MS.openAsk = function () {
     const sc = screen();
     LANG = MS.lang || 'en';
-    const body = '<div class="ask-ctx">' + I('eye') + '<span>' + esc(tr('reading', { s: screenTitle(sc) })) + '</span></div>' +
+    const body = '<div class="ask-top"><div class="ask-ctx">' + I('eye') + '<span>' + esc(tr('reading', { s: screenTitle(sc) })) + '</span></div>' + (MS.voice ? MS.voice.speakToggle() : '') + '</div>' +
       '<div class="chat-log ask-log" id="ask-log" aria-live="polite"><div class="msg bot"><p>' + esc(tr('intro', { s: screenTitle(sc) })) + '</p><p class="how">' + esc(tr('langs')) + '</p></div>' + logHtml() + '</div>';
     const foot = '<div class="ask-foot"><div class="chat-suggest" aria-label="Suggested questions">' + MS.askSuggest().map(q => '<button data-act="suggest" data-q="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>' +
-      '<form data-form="chat" class="ask-form"><label class="sr" for="chat-in">' + esc(MS.t('ask.ph')) + '</label><input class="input" id="chat-in" name="q" autocomplete="off" maxlength="300" placeholder="' + esc(MS.t('ask.ph')) + '"><button class="btn btn-primary" type="submit" aria-label="Send" style="padding:0 18px">' + I('send') + '</button></form>' +
+      '<form data-form="chat" class="ask-form"><label class="sr" for="chat-in">' + esc(MS.t('ask.ph')) + '</label><input class="input" id="chat-in" name="q" autocomplete="off" maxlength="300" placeholder="' + esc(MS.t('ask.ph')) + '">' + (MS.voice ? MS.voice.micButton() : '') + '<button class="btn btn-primary" type="submit" aria-label="Send" style="padding:0 18px">' + I('send') + '</button></form>' +
       '<p class="chat-rule">' + esc(MS.t('ask.rule')) + ' <a href="#assistant" data-act="sheet-close-go">' + esc(tr('fullPage')) + '</a></p></div>';
     U.sheet(MS.t('nav.assistant'), body, foot);
     document.querySelector('.sheet') && document.querySelector('.sheet').classList.add('ask-sheet');
