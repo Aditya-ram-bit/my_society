@@ -1,0 +1,96 @@
+/* VOICE   calm, formal, trustworthy: a society's record book, not a dashboard toy
+   IDEA    the society's deed and ledger: a plum letterhead with a gold crest, every figure traceable to its paper
+   PICTURE the plum band with the society crest; money as ruled ledger rows whose bars fill like ink
+   COLOUR  white / aubergine night ground, plum ink and fields, antique gold for marks of record
+   TYPE    Marcellus (inscriptional headings) + Hind / Hind Mysuru (body, covers Hindi and Kannada)
+   LAYOUT  phone: plum band, overlapping panel, ruled rows, bottom tabs. Desktop: plum sidebar + 2 columns */
+
+/* ============ DESIGN TOKENS: retune the whole look from here ============ */
+:root {
+  color-scheme: light dark;
+
+  /* --- Brand colours (KNOB) --- */
+  --plum-900: #2a0f23;           /* deepest plum: sidebar, band */
+  --plum-800: #3b1530;           /* primary brand */
+  --plum-700: #52203f;
+  --plum-500: #7d3a63;
+  --gold-600: #9a7430;           /* antique gold, text-safe on white */
+  --gold-400: #c9a55a;           /* gold for rings and marks */
+  --gold-200: #ead7a8;           /* gold on plum */
+
+  /* --- Semantic colours, light / dark (KNOB) --- */
+  --bg:       light-dark(#f6f2ee, #160c14);   /* warm ivory, as in the Stitch screens */
+  --surface:  light-dark(#ffffff, #21131d);
+  --surface-2:light-dark(#f0eae5, #2c1b27);
+  --ink:      light-dark(#1f1219, #f4e9ef);
+  --ink-2:    light-dark(#5c4a55, #c9b3c1);
+  --ink-3:    light-dark(#86707f, #9d8696);
+  --rule:     light-dark(#ebe3dd, #3a2533);
+  --rule-2:   light-dark(#ddd1c9, #4c3243);
+  --brand:    light-dark(var(--plum-800), #e2b9d3);
+  --brand-ink:light-dark(#ffffff, #2a0f23);
+  --brand-fill: light-dark(var(--plum-800), #c98fb4);
+  --gold:     light-dark(var(--gold-600), #d8b86e);
+  --band:     light-dark(var(--plum-800), #2a1023);
+  --band-ink: #f7edf3;
+
+  --ok:       light-dark(#2f6b4f, #7fcaa4);
+  --ok-bg:    light-dark(#e7f2ec, #17291f);
+  --warn:     light-dark(#8a5a00, #e6bd62);
+  --warn-bg:  light-dark(#f8ebc9, #2e2412);
+  --gold-chip:light-dark(#f6e6bd, #3a2d12);   /* gold pill background (FY chip, role badges) */
+  --gold-chip-ink: light-dark(#6e5112, #ead7a8);
+  --bad:      light-dark(#b3261e, #f08f80);
+  --bad-bg:   light-dark(#fdeceb, #34171a);
+  --bad-strip:light-dark(#d9534f, #8f2a26);   /* anomaly card header */
+  --info-bg:  light-dark(#f3ecf6, #2a1b30);
+
+  /* --- Type (KNOB) --- */
+  --font-display: "Playfair Display", "Hind", Georgia, serif;   /* KNOB: was Marcellus; swap back here */
+  --font-body: "Plus Jakarta Sans", "Hind", "Hind Mysuru", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
+  --fs-xs: 0.8125rem;   /* 13px, smallest allowed */
+  --fs-sm: 0.9375rem;   /* 15px */
+  --fs-md: 1rem;        /* 16px body */
+  --fs-lg: 1.375rem;    /* 22px section titles */
+  --fs-xl: clamp(1.75rem, 1.2rem + 2vw, 2.5rem); /* page titles 28-40px */
+  --fs-num: clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem); /* key figures */
+
+  /* --- Spacing scale, 4px base (KNOB) --- */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --gutter: max(16px, 4vw);
+
+  /* --- Radius: larger = more important (KNOB) --- */
+  --r-sm: 10px; --r-md: 18px; --r-lg: 24px; --r-pill: 999px;   /* KNOB: card roundness */
+
+  /* --- Elevation: thin and tinted, never grey blobs --- */
+  --lift: 0 1px 2px light-dark(#2a0f230f, #00000040), 0 14px 30px -20px light-dark(#2a0f234d, #000000aa);
+  --card-shadow: 0 1px 2px light-dark(#2a0f230d, #00000033), 0 10px 26px -20px light-dark(#2a0f2340, #00000099);   /* KNOB: card depth */
+
+  /* --- Motion: soothing, slow-in slow-out (KNOB) --- */
+  --ease-out: cubic-bezier(.22, .61, .36, 1);
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);
+  --t-fast: 160ms;
+  --t-med: 320ms;      /* page transitions */
+  --t-slow: 520ms;     /* sheets, bars filling */
+  --t-fill: 900ms;     /* bars and counters */
+
+  /* --- Layout --- */
+  --side-w: 272px;
+  --tabbar-h: 68px;
+  --content-max: 1120px;
+  --tap: 48px;         /* minimum tap target; large-text mode raises it */
+}
+
+/* Viewer theme (set by the host) */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+/* In-app appearance choice wins over the host theme */
+:root[data-appearance="light"] { color-scheme: light; }
+:root[data-appearance="dark"]  { color-scheme: dark; }
+
+/* Large text mode for older owners (KNOB) */
+:root[data-text="large"] { font-size: 118%; --tap: 56px; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 1ms; --t-med: 1ms; --t-slow: 1ms; --t-fill: 1ms; }
+}
