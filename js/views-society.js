@@ -27,7 +27,7 @@ window.MS = window.MS || {};
       const soc = S.soc('vv'), f = MS.db.me.flats[0];
       card = '<div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="match-seal">' + U.seal() + '<h2>Welcome, ' + esc(MS.db.me.name) + '</h2><p class="muted">We found you in the owner register of <b>' + esc(soc.name) + '</b>, flat <b>' + esc(f.flat) + '</b>. Matched on your verified name and the phone the society holds for this flat.</p></div><button class="btn btn-primary" data-act="si-done">Go to my flat</button>';
     }
-    return '<div class="signin enter"><div class="signin-top">' + langs + '</div><div class="signin-body">' + U.crest(PRODUCT, 88) +
+    return '<div class="signin enter"><div data-wake data-alpha="0.55" aria-hidden="true"></div><div class="signin-top">' + langs + '</div><div class="signin-body">' + U.crest(PRODUCT, 88) +
       '<div><h1>MySociety</h1><p class="lede" style="margin:12px auto 0">Every rupee, decision and vote of your society, open to every owner. Don’t trust us, check the record.</p></div>' +
       '<div class="signin-card">' + card + '</div><p style="color:#f7edf399;font-size:var(--fs-xs);max-width:40ch">Demo build with fictional data. Please don’t enter real phone numbers, Aadhaar or PAN.</p></div></div>';
   };
@@ -139,6 +139,7 @@ window.MS = window.MS || {};
           kpi('doc', L.length, nextL ? 'Licences. Next renewal in ' + nextL.days + ' days' : 'Licences on record', nextL && nextL.days < 60 ? '<span class="tag bad">Renewal due</span>' : '<span class="tag ok">In date</span>') +
         '</div>' +
         MS.socPhotos(s, canEdit) +
+        (S.near(s) && s.id === MS.session.soc ? '<a class="panel row" href="#neighbourhood" style="border-radius:var(--r-md);margin-bottom:24px"><div class="row-ico">' + I('pin') + '</div><div class="row-main"><b>' + esc(t('nav.near')) + '</b><small>' + S.nearPlaces(s).length + ' places with walking times · ' + S.nearPlaces(s).filter(p => p.checkedBy).length + ' checked</small></div>' + I('chev', 'chev') + '</a>' : '') +
         '<div class="bill-grid"><div class="stack"><div class="cluster" style="justify-content:space-between"><h2>Committee portfolios</h2></div>' +
         '<section class="panel people"><ul class="rows">' + Object.keys(s.committee).map(k => '<li class="row" style="cursor:default"><span class="ava">' + esc(U.initials(s.committee[k])) + '</span><div class="row-main"><span class="tag dark" style="height:22px">' + esc(roles[k] || k) + '</span><b style="margin-top:4px">' + esc(s.committee[k]) + '</b><small>' + esc(duty[k] || '') + '</small></div></li>').join('') + '</ul></section></div>' +
         '<div class="stack"><section class="panel pad"><h2 style="margin-bottom:14px">Details</h2><dl class="kv"><dt>Registered under</dt><dd>' + esc(s.law) + '</dd><dt>Maintenance</dt><dd>₹' + s.rate.toFixed(2) + ' per sq ft, billed ' + esc(s.billing.toLowerCase()) + '</dd><dt>Average flat</dt><dd>' + s.avgSqft + ' sq ft, so ' + U.inr(per) + ' a month</dd><dt>Expected each month</dt><dd>' + U.inr(s.flats * per) + '</dd><dt>Quorum</dt><dd>' + s.quorumPct + '% of flats</dd><dt>Languages</dt><dd>' + esc(s.languages.map(l => (MS.LANGS.find(x => x.id === l) || { label: l }).label).join(', ')) + '</dd><dt>Owner register</dt><dd>' + reg.length + ' entries</dd></dl></section>' +

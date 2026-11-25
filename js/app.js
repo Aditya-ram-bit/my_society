@@ -6,18 +6,18 @@ window.MS = window.MS || {};
 
   /* ---------- navigation per role ---------- */
   const NAV = {
-    owner: { tabs: ['home', 'money', 'proposals', 'meetings', 'more'], side: [['', ['home', 'money', 'proposals', 'meetings', 'documents', 'notices', 'assistant']], ['Your flat', ['statement', 'household', 'viewed', 'requests']], ['Societies', ['society', 'societies']]] },
+    owner: { tabs: ['home', 'money', 'proposals', 'meetings', 'more'], side: [['', ['home', 'money', 'proposals', 'meetings', 'documents', 'notices', 'assistant']], ['Your flat', ['statement', 'household', 'viewed', 'requests']], ['Societies', ['society', 'neighbourhood', 'societies']]] },
     tenant: { tabs: ['home', 'events', 'assistant', 'more'], side: [['', ['home', 'events', 'assistant']]] },
     treasurer: { tabs: ['bills', 'decisions', 'money', 'society', 'more'], side: [['', ['bills', 'today', 'decisions', 'money', 'documents', 'assistant']], ['Society', ['society', 'proposals', 'meetings', 'notices']]] },
-    secretary: { tabs: ['today', 'owners', 'documents', 'notices', 'more'], side: [['', ['today', 'owners', 'documents', 'notices', 'meetings', 'assistant']], ['Society', ['society', 'upload', 'import', 'money', 'proposals']]] },
-    chair: { tabs: ['today', 'proposals', 'meetings', 'money', 'more'], side: [['', ['today', 'proposals', 'meetings', 'money', 'bills', 'decisions', 'assistant']], ['Society', ['society', 'documents', 'notices', 'owners']]] },
+    secretary: { tabs: ['today', 'owners', 'documents', 'notices', 'more'], side: [['', ['today', 'owners', 'documents', 'notices', 'meetings', 'assistant']], ['Society', ['society', 'neighbourhood', 'upload', 'import', 'money', 'proposals']]] },
+    chair: { tabs: ['today', 'proposals', 'meetings', 'money', 'more'], side: [['', ['today', 'proposals', 'meetings', 'money', 'bills', 'decisions', 'assistant']], ['Society', ['society', 'neighbourhood', 'documents', 'notices', 'owners']]] },
     office: { tabs: ['today', 'upload', 'documents', 'more'], side: [['', ['today', 'upload', 'bills', 'documents', 'notices', 'assistant']]] },
     team: { tabs: ['platform', 'more'], side: [['', ['platform']]] }
   };
   const LABEL = {
     home: ['nav.home', 'home'], money: ['nav.money', 'money'], proposals: ['nav.proposals', 'vote'], meetings: ['nav.meetings', 'meet'], more: ['nav.more', 'more'],
     documents: ['nav.documents', 'doc'], notices: ['nav.notices', 'megaphone'], assistant: ['nav.assistant', 'chat'], statement: ['nav.statement', 'bill'],
-    household: ['nav.household', 'users'], viewed: ['nav.viewed', 'eye'], requests: ['nav.requests', 'chat'], societies: ['nav.societies', 'swap'], events: ['nav.events', 'meet'],
+    household: ['nav.household', 'users'], viewed: ['nav.viewed', 'eye'], requests: ['nav.requests', 'chat'], societies: ['nav.societies', 'swap'], events: ['nav.events', 'meet'], neighbourhood: ['nav.near', 'pin'],
     today: ['Today', 'today'], society: ['Society', 'building'], bills: ['Bill queue', 'bill'], decisions: ['Decisions', 'log'], owners: ['Approvals', 'users'], upload: ['Upload', 'upload'], import: ['Member list', 'file'], platform: ['Societies', 'building']
   };
   const label = k => { const l = LABEL[k][0]; return MS.STR[l] ? t(l) : l; };
@@ -127,7 +127,7 @@ window.MS = window.MS || {};
     if (res.name === 'assistant') window.scrollTo(0, document.documentElement.scrollHeight);
   }
   MS.render = render;
-  function afterPaint(root) { U.animate(root); }
+  function afterPaint(root) { U.animate(root); if (MS.wake) MS.wake.mountAll(root); }
   function go(h) { if (location.hash.slice(1) === h) render(); else location.hash = h; }
   MS.go = go;
 
@@ -235,6 +235,9 @@ window.MS = window.MS || {};
     'draft-clear': el => { const k = el.dataset.t; MS.drafts[k] = null; fillSlot('draft:' + k, k === 'bill' ? '' : MS.pickBtn('draft:' + k, 'Add a photo')); },
     gal: el => { const g = el.closest('.gallery-wrap').querySelector('.gallery'); galStep(g, +el.dataset.d); },
     'sheet-close-go': () => U.closeSheet(),
+    'walk-spot': el => U.walkToggle(el),
+    'place-check': el => { const p = A.checkPlace(S.soc().id, el.dataset.id); if (p) U.toast(p.checkedBy ? p.name + ': marked as checked.' : p.name + ': back to not yet checked.', p.checkedBy ? 'check' : 'reset'); render(); },
+    'near-band': el => { A.setNearBand(S.soc().id, el.checked); U.toast(el.checked ? 'Owners now see the walk on their home band.' : 'Owners see the drawn towers on their home band.', 'check'); },
     glance: el => glanceSheet(el.dataset.k),
     cat: el => catSheet(el.dataset.cat, el.dataset.m),
     receipt: el => {
@@ -336,6 +339,7 @@ window.MS = window.MS || {};
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') U.closeSheet();
     if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.act === 'photo-open') { e.preventDefault(); ACT['photo-open'](e.target); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && e.target.dataset.act === 'walk-spot') { e.preventDefault(); U.walkToggle(e.target); }
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.classList && e.target.classList.contains('gallery')) { e.preventDefault(); galStep(e.target, e.key === 'ArrowRight' ? 1 : -1); }
     if (e.key === 'Backspace' && e.target.dataset && e.target.dataset.otp != null && !e.target.value) { const pv = document.querySelector('[data-otp="' + (+e.target.dataset.otp - 1) + '"]'); if (pv) pv.focus(); }
   });

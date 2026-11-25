@@ -91,7 +91,20 @@ window.MS = window.MS || {};
   };
 
   /* ---------- actions (each one is recorded) ---------- */
+  // Neighbourhood places, nearest first. Null when the society has none on record.
+  S.near = (soc) => (soc.near && soc.near.places && soc.near.places.length ? soc.near : null);
+  S.nearPlaces = (soc) => { const n = S.near(soc); return n ? n.places.slice().sort((a, b) => a.min - b.min) : []; };
+
   const A = MS.act = {};
+  // Secretary or President confirms a walking time; their name goes on the record. A second click undoes it.
+  A.checkPlace = (socId, placeId) => {
+    const s = S.soc(socId), p = S.near(s) && s.near.places.find(x => x.id === placeId); if (!p) return null;
+    const role = MS.session.role === 'chair' ? 'President' : 'Secretary';
+    if (p.checkedBy) { p.checkedBy = null; p.checkedAt = null; }
+    else { p.checkedBy = S.person(s, MS.session.role) + ', ' + role; p.checkedAt = nowIso(); }
+    MS.save(); return p;
+  };
+  A.setNearBand = (socId, on) => { const s = S.soc(socId); if (s.near) { s.near.showOnBand = !!on; MS.save(); } };
   A.decideBill = (billId, act, note) => {
     const b = S.bill(billId), soc = S.soc(b.soc);
     const prev = S.decisionsFor(billId).slice(-1)[0];

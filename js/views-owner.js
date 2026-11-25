@@ -96,8 +96,13 @@ window.MS = window.MS || {};
       const dues = Math.max(0, st.filter(e => e.kind === 'invoice').reduce((a, e) => a + e.amount, 0) - st.filter(e => e.kind === 'receipt').reduce((a, e) => a + e.amount, 0));
       const hasPhoto = MS.media.has(soc.photos && soc.photos.cover);
       const kpi = (href, act, icon, value, label, tag) => '<' + (href ? 'a href="#' + href + '"' : 'button data-act="glance" data-k="' + act + '"') + ' class="kpi"><div class="kpi-top"><span class="kpi-ico">' + I(icon) + '</span>' + tag + '</div><b class="num">' + value + '</b><span>' + esc(label) + '</span></' + (href ? 'a' : 'button') + '>';
-      return '<section class="band ' + (hasPhoto ? 'has-photo' : 'drawn') + '"><div class="band-media" aria-hidden="' + (hasPhoto ? 'false' : 'true') + '">' + (hasPhoto ? U.photo(soc.photos.cover, { eager: true }) : U.elevation(soc)) + '</div>' + (hasPhoto ? U.credit(soc.photos.cover, 'on-band') : '') +
-        '<div class="band-in">' + U.crest(soc, 60) + '<div><h1>' + esc(soc.name) + '</h1><p>' + esc(soc.city) + '. ' + soc.flats + ' flats in ' + soc.wings.length + ' wing' + (soc.wings.length > 1 ? 's' : '') + '</p></div></div></section>' +
+      // No cover photo: the neighbourhood walk (js/walk.js) with the wake glyphs behind it, else the drawn towers
+      const walk = !hasPhoto && S.near(soc) && soc.near.showOnBand ? U.walkScene(soc) : '';
+      const bandCls = hasPhoto ? 'has-photo' : walk ? 'walk-band' : 'drawn';
+      const media = hasPhoto ? U.photo(soc.photos.cover, { eager: true }) : walk ? '<div data-wake data-alpha="0.42"></div>' : U.elevation(soc);
+      return '<section class="band ' + bandCls + '"><div class="band-media" aria-hidden="' + (hasPhoto ? 'false' : 'true') + '">' + media + '</div>' + (hasPhoto ? U.credit(soc.photos.cover, 'on-band') : '') +
+        '<div class="band-in">' + U.crest(soc, 60) + '<div><h1>' + esc(soc.name) + '</h1><p>' + esc(soc.city) + '. ' + soc.flats + ' flats in ' + soc.wings.length + ' wing' + (soc.wings.length > 1 ? 's' : '') + '</p></div></div>' +
+        (walk ? '<div class="band-walk">' + walk + '</div>' : '') + '</section>' +
         '<div class="page home"><div class="home-grid lift"><div class="stack">' +
         '<section class="panel greet o-greet"><span class="eyebrow">' + I('shield') + esc(t('home.verified')) + '</span><h2>' + esc(greet) + ', ' + esc(MS.db.me.name.split(' ')[0]) + '</h2><p class="muted">' + esc(t('home.flat', { f: f.flat })) + ' · Wing ' + esc(f.flat.split('-')[0]) + ' · ' + f.sqft.toLocaleString('en-IN') + ' sq ft</p>' +
         '<div class="cluster"><span class="tag ok">' + I('check') + esc(dues ? U.inr(dues) : t('home.settled')) + '</span><span class="tag gold">' + esc(t('home.since', { y: f.since })) + '</span><span class="tag">DigiLocker</span></div></section>' +
@@ -112,6 +117,7 @@ window.MS = window.MS || {};
         '</div>' +
         (p ? '<section class="panel pad poll-card o-poll"><div class="tags"><span class="tag gold">' + I('vote') + esc(t('home.poll')) + '</span><span class="tag">' + esc(t('home.ends', { n: daysTo(p.closes) })) + '</span></div><h2><a href="#proposal-' + p.id + '" style="color:inherit;text-decoration:none">' + esc(p.title) + '</a></h2>' +
           MS.pollBlock(p, soc, { noNote: true }).replace(/<form[\s\S]*<\/form>/, '<a class="btn btn-primary btn-block" style="margin-top:16px" href="#proposal-' + p.id + '">' + I('vote') + esc(p.myVote ? t('c.open') : t('poll.castFlat', { f: f.flat })) + '</a>') + '</section>' : '') +
+        (MS.nearPanel ? MS.nearPanel(soc) : '') +
         '<section class="panel o-notices"><div class="panel-h"><h2>' + esc(t('home.notices')) + '</h2><a href="#notices">' + esc(t('home.all')) + '</a></div><div class="rows">' + noticeRows(S.notices(soc).slice(0, 3)) + '</div></section>' +
         '</div></div></div>';
     }

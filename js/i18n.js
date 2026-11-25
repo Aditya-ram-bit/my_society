@@ -129,7 +129,18 @@ MS.STR = {
   'c.open': ['Open', 'ತೆರೆಯಿರಿ', 'खोलें'],
   'c.cancel': ['Cancel', 'ರದ್ದು', 'रद्द करें'],
   'c.month': ['This month', 'ಈ ತಿಂಗಳು', 'इस महीने'],
-  'c.six': ['Last six months', 'ಕಳೆದ ಆರು ತಿಂಗಳು', 'पिछले छह महीने']
+  'c.six': ['Last six months', 'ಕಳೆದ ಆರು ತಿಂಗಳು', 'पिछले छह महीने'],
+
+  // Neighbourhood walk (drafts for native review)
+  'nav.near': ['Neighbourhood', 'ನೆರೆಹೊರೆ', 'आस-पड़ोस'],
+  'near.around': ['Around your flat', 'ನಿಮ್ಮ ಫ್ಲ್ಯಾಟ್ ಸುತ್ತಮುತ್ತ', 'आपके फ्लैट के आस-पास'],
+  'near.from': ['Walking times from the {f}.', '{f} ನಿಂದ ನಡಿಗೆಯ ಸಮಯ.', '{f} से पैदल समय।'],
+  'near.hint': ['Hover or tap a place in the drawing to see its distance.', 'ದೂರ ನೋಡಲು ಚಿತ್ರದಲ್ಲಿನ ಸ್ಥಳವನ್ನು ಒತ್ತಿ.', 'दूरी देखने के लिए चित्र में किसी जगह पर टैप करें।'],
+  'near.walk': ['{n} min walk', '{n} ನಿಮಿಷ ನಡಿಗೆ', '{n} मिनट पैदल'],
+  'near.km': ['{n} km away', '{n} ಕಿ.ಮೀ ದೂರ', '{n} किमी दूर'],
+  'near.unchecked': ['Not yet checked', 'ಇನ್ನೂ ಪರಿಶೀಲಿಸಿಲ್ಲ', 'अभी जाँचा नहीं'],
+  'near.checked': ['Checked', 'ಪರಿಶೀಲಿಸಲಾಗಿದೆ', 'जाँचा गया'],
+  'near.all': ['All places and where the times come from', 'ಎಲ್ಲಾ ಸ್ಥಳಗಳು ಮತ್ತು ಸಮಯದ ಮೂಲ', 'सभी जगहें और समय का स्रोत']
 };
 
 MS.lang = 'en';

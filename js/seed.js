@@ -7,7 +7,7 @@ MS.seed = function () {
   const U = (src, alt, name, user, caption) => ({ src: 'img/' + src + '.jpg', alt, caption: caption || '', credit: { name, url: 'https://unsplash.com/@' + user } });
   const KH = [U('kh-cover', 'Apartment building among green trees', 'extrastu', 'extrastu'), U('kh-tower', 'Residential tower in morning fog', 'Rohit Bhusan', 'rohitbhusan'), U('kh-balconies', 'Balconies with plants', 'Nguyen Minh', 'ngminh8895')];
   return {
-    version: 6,
+    version: 7,
     societies: [
       {
         id: 'vv', name: 'Veracious Vanivillas', initials: 'VV', city: 'Bengaluru', state: 'Karnataka',
@@ -19,7 +19,20 @@ MS.seed = function () {
         languages: ['en', 'kn', 'hi'], status: 'verified', since: '2026-11-02', otherApp: 'MyGate',
         committee: { chair: 'K. Murthy', secretary: 'R. Hegde', treasurer: 'S. Narayan', office: 'Lakshmi Rao' },
         reserves: 4860000,
-        photos: { cover: null, gallery: [] }   // add { src: 'img/vv-cover.jpg', alt: '...' } once real photos arrive
+        photos: { cover: null, gallery: [] },  // add { src: 'img/vv-cover.jpg', alt: '...' } once real photos arrive
+        // Neighbourhood walk (js/walk.js). Times and distances are map estimates until the secretary checks them.
+        // `id` picks the drawing: school | station | gate | temple | lake. Shown on the home band while there is no cover photo.
+        near: {
+          from: 'Main gate, Doddaballapur Main Road',
+          showOnBand: true,
+          places: [
+            { id: 'school', name: 'Kendriya Vidyalaya', kind: 'School', km: 0.3, min: 4, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'station', name: 'Yelahanka Junction', kind: 'Railway station', km: 4.5, min: 60, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'gate', name: 'CRPF Campus', kind: 'Landmark, main gate', km: 0.5, min: 7, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'temple', name: 'Venugopala Swamy Temple', kind: 'Temple, Yelahanka old town', km: 2.5, min: 35, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null },
+            { id: 'lake', name: 'Puttenahalli Lake', kind: 'Lake and bird area', km: 1.0, min: 15, src: 'Map estimate, 26 Nov 2026', checkedBy: null, checkedAt: null }
+          ]
+        }
       },
       {
         id: 'kh', name: 'Kadamba Heights', initials: 'KH', city: 'Hyderabad', state: 'Telangana',

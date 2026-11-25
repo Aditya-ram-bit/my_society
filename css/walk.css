@@ -1,0 +1,115 @@
+/* Neighbourhood walk (js/walk.js) and the wake glyph field (js/wake.js). Loads after patterns.css. */
+
+/* ============ Walk drawing: colours (KNOB) ============
+   Default = on a page surface, light and dark. Inside the plum band it switches to gold on plum (below). */
+.walk {
+  --w-ink: light-dark(var(--plum-800), #d8b86e);
+  --w-wall: light-dark(#ffffff, #2c1b27);
+  --w-roof: light-dark(var(--plum-800), #d8b86e);
+  --w-door: light-dark(var(--plum-800), #160c14);
+  --w-stone: light-dark(#f0eae5, #3a2533);
+  --w-hill: light-dark(#ebe3dd, #2c1b27);
+  --w-win: light-dark(#f0eae5, #3a2533);
+  --w-lit: light-dark(var(--gold-200), #f2d58f);
+  --w-water: light-dark(#e6dcea, #33233a);
+  --w-leaf: light-dark(#e4e7d8, #2f2a22);
+  --w-route: light-dark(var(--plum-500), #e2b9d3);
+  --w-walker: light-dark(var(--gold-600), #f2d58f);
+  --w-label: var(--ink);
+  --w-muted: var(--ink-2);
+  --w-hot: light-dark(var(--plum-500), #f2d58f);
+  --w-pin: light-dark(var(--plum-800), #d8b86e);
+  --w-pin-ink: light-dark(var(--gold-200), #160c14);
+  --w-cloud: var(--surface);
+  --w-cloud-line: var(--rule-2);
+  --w-halo: var(--surface);
+  display: block; width: 100%; height: auto; overflow: visible;
+  font-family: var(--font-body);
+}
+.band .walk {
+  --w-ink: var(--gold-400); --w-wall: #4a1c3a; --w-roof: var(--gold-400); --w-door: var(--plum-900);
+  --w-stone: #3d1631; --w-hill: #45193a; --w-win: #5e2a4d; --w-lit: #f2d58f; --w-water: #5a2a4f; --w-leaf: #4d2140;
+  --w-route: var(--gold-200); --w-walker: #f2d58f; --w-label: #ffffff; --w-muted: var(--gold-200); --w-hot: #f2d58f;
+  --w-pin: var(--gold-400); --w-pin-ink: var(--plum-900); --w-cloud: #4a1c3a; --w-cloud-line: #c9a55a80; --w-halo: var(--band);
+}
+
+.walk .w-art { stroke: var(--w-ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+.walk .w-line, .walk .w-thin { fill: none; }
+.walk .w-thin { stroke-width: 1.1; }
+.walk .w-wall { fill: var(--w-wall); }
+.walk .w-roof { fill: var(--w-roof); }
+.walk .w-door { fill: var(--w-door); }
+.walk .w-stone { fill: var(--w-stone); }
+.walk .w-hill { fill: var(--w-hill); stroke: none; }
+.walk .w-win { fill: var(--w-win); stroke-width: 1.1; }
+.walk .w-lit { fill: var(--w-lit); stroke-width: 1.1; }
+.walk .w-flag { stroke-width: .9; }
+.walk .w-bulb { stroke-width: .8; }
+.walk .w-water { fill: var(--w-water); stroke-width: 1.1; }
+.walk .w-leaf { fill: var(--w-leaf); }
+.walk .w-ground { fill: none; stroke-width: 1.8; }
+.walk .w-route { fill: none; stroke: var(--w-route); stroke-dasharray: 2 9; stroke-opacity: .7; }
+.walk .w-walker { fill: var(--w-walker); stroke: var(--w-halo); stroke-width: 1.5; }
+.walk .w-cloud { fill: var(--w-cloud); stroke: var(--w-cloud-line); stroke-width: 1.1; }
+.walk .w-pin rect, .walk .w-pin path { fill: var(--w-pin); stroke: none; }
+.walk .w-pin text { fill: var(--w-pin-ink); stroke: none; font-size: 14px; font-weight: 700; }
+
+/* Places: hover, focus or tap lifts the drawing and swaps walk time for distance */
+.walk .spot { cursor: pointer; outline: none; }
+.walk .w-hit { fill: transparent; stroke: none; pointer-events: all; }
+.walk .spot > :not(.w-hit) { pointer-events: none; }
+.walk .w-lift { transition: transform 420ms cubic-bezier(.34, 1.56, .64, 1); }
+.walk .w-lbl { stroke: none; }
+.walk .w-name { fill: var(--w-label); font-size: 14px; font-weight: 600; }
+.walk .w-sub { font-size: 12.5px; transition: opacity var(--t-med) var(--ease-out); }
+.walk .w-walk { fill: var(--w-muted); }
+.walk .w-km { fill: var(--w-hot); opacity: 0; font-weight: 600; }
+.walk .spot:is(:hover, :focus-visible, .on) .w-lift { transform: translateY(-8px); }
+.walk .spot:is(:hover, :focus-visible, .on) .w-walk { opacity: 0; }
+.walk .spot:is(:hover, :focus-visible, .on) .w-km { opacity: 1; }
+.walk .spot:focus-visible .w-name { text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .walk .w-lift { transition: none; } }
+
+/* ============ Owner home band with the walk ============ */
+.band.walk-band { padding-bottom: 64px; }
+.band-walk { max-width: var(--content-max); margin: var(--s4) auto 0; }
+@media (max-width: 760px) {
+  /* Phones: keep the drawing legible and let it scroll sideways to the lake */
+  .band-walk { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .band-walk::-webkit-scrollbar { display: none; }
+  .band-walk .walk { width: 720px; max-width: none; }
+}
+
+/* ============ Wake glyph field ============ */
+[data-wake] { position: absolute; inset: 0; pointer-events: none; color: var(--gold-400); }   /* KNOB: glyph colour */
+[data-wake] canvas { display: block; width: 100%; height: 100%; }
+.signin { position: relative; isolation: isolate; grid-column: 1 / -1; }   /* full width: on desktop .app is a sidebar grid */
+.signin > [data-wake] { z-index: -1; }
+
+/* ============ Around your flat (home) and the Neighbourhood page ============ */
+.tag.warn-tag { background: var(--warn-bg); color: var(--warn); }
+/* Phone order on the owner home (patterns.css sets 1-6): after spending, before notices */
+@media (max-width: 899px) { .home .near-panel { order: 5; } .home .o-notices { order: 7; } }
+.near-panel .row-end { display: grid; justify-items: end; font-weight: 600; }
+.near-panel .row-end small { font-weight: 400; color: var(--ink-3); font-size: var(--fs-xs); }
+.panel-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s5); border-top: 1px solid var(--rule); font-size: var(--fs-sm); font-weight: 600; color: var(--brand); text-decoration: none; }
+.panel-foot svg { width: 18px; height: 18px; }
+
+.near-page .walk-panel { padding: var(--s5) 2.5% var(--s4); margin-bottom: var(--s5); }
+.near-page .walk-panel .faint { text-align: center; margin-top: var(--s2); }
+.near-page .panel + .panel, .near-page .near-foot { margin-top: var(--s5); }
+.table-scroll { overflow-x: auto; }
+.near-table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: var(--fs-sm); }
+.near-table th, .near-table td { padding: var(--s3) var(--s3); text-align: left; border-top: 1px solid var(--rule); vertical-align: middle; }
+.near-table thead th { border-top: 0; color: var(--ink-2); font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.near-table th:first-child, .near-table td:first-child { padding-left: var(--s5); }
+.near-table th:last-child, .near-table td:last-child { padding-right: var(--s5); }
+.near-table tbody th b { display: block; font-weight: 600; font-size: var(--fs-md); }
+.near-table small { display: block; margin-top: 4px; color: var(--ink-3); font-size: var(--fs-xs); }
+.near-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.near-table .act { text-align: right; white-space: nowrap; }
+.near-table .act .btn { min-height: 44px; }
+.near-switch { align-items: flex-start; }
+.near-switch span { display: grid; gap: 2px; }
+.near-switch small { color: var(--ink-3); font-size: var(--fs-sm); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
