@@ -273,3 +273,8 @@ h1 { font-size: var(--fs-xl); }
 .tag.dark { color: var(--ink-2); }
 .callout > svg, .flag-box h3 svg, .panel-h h2 svg, .acard-done svg { display: none; }
 .rows .row-ico[style] { width: auto; height: auto; background: none !important; }   /* status glyph stays, its tinted tile goes */
+
+.pg-head .eyebrow { display: flex; margin-top: var(--s2); }
+.cluster > .tag:not(.bad):not(.warn-tag):not(:last-child)::after { content: ","; margin-left: -5px; }
+.chip.plain { background: none; height: auto; padding: 0; color: var(--ink-2); }
+.kpi-ico { display: none; }

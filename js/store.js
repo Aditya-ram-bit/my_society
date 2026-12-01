@@ -159,9 +159,11 @@ window.MS = window.MS || {};
     s.photos.gallery.push(ref); if (asCover || !s.photos.cover) s.photos.cover = ref; MS.save();
   };
   A.setCover = (socId, idx) => { const s = S.soc(socId); s.photos.cover = s.photos.gallery[idx]; MS.save(); };
+  A.setLogo = (socId, idx) => { const s = S.soc(socId); s.photos.logo = s.photos.gallery[idx]; MS.save(); };
   A.removeSocPhoto = (socId, idx) => {
     const s = S.soc(socId), ref = s.photos.gallery[idx]; s.photos.gallery.splice(idx, 1);
     if (s.photos.cover && ref && (s.photos.cover.id || s.photos.cover.src) === (ref.id || ref.src)) s.photos.cover = s.photos.gallery[0] || null;
+    if (s.photos.logo && ref && (s.photos.logo.id || s.photos.logo.src) === (ref.id || ref.src)) s.photos.logo = null;
     if (ref && ref.id) MS.media.remove(ref.id); MS.save();
   };
   A.addPropPhoto = (pid, ref) => { const p = S.proposal(pid); (p.photos = p.photos || []).push(ref); MS.save(); };

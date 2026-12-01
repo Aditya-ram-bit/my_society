@@ -236,6 +236,7 @@ window.MS = window.MS || {};
     'sheet-close': () => U.closeSheet(),
     'photo-open': el => U.sheet(el.dataset.alt || 'Photo', '<div class="lightbox"><img src="' + esc(el.dataset.src) + '" alt="' + esc(el.dataset.alt) + '">' + (el.dataset.cap ? '<p>' + esc(el.dataset.cap) + '</p>' : '') + (el.dataset.cn ? U.credit({ credit: { name: el.dataset.cn, url: el.dataset.cu } }) : '') + '</div>'),
     'photo-cover': el => { A.setCover(el.dataset.soc, +el.dataset.i); U.toast('Cover photo changed.'); render({ shell: true }); },
+    'photo-logo': el => { A.setLogo(el.dataset.soc, +el.dataset.i); U.toast('Logo set. It shows beside the society name.'); render({ shell: true }); },
     'photo-del': el => { A.removeSocPhoto(el.dataset.soc, +el.dataset.i); U.toast('Photo removed.', 'close'); render({ shell: true }); },
     'draft-clear': el => { const k = el.dataset.t; MS.drafts[k] = null; fillSlot('draft:' + k, k === 'bill' ? '' : MS.pickBtn('draft:' + k, 'Add a photo')); },
     gal: el => { const g = el.closest('.gallery-wrap').querySelector('.gallery'); galStep(g, +el.dataset.d); },

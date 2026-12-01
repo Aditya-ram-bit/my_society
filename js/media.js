@@ -105,6 +105,7 @@ window.MS = window.MS || {};
     o = o || {};
     const ref = soc.photos && soc.photos.cover;
     if (M.has(ref)) return U.photo(ref, { ratio: o.ratio, cls: 'cover ' + (o.cls || ''), eager: o.eager });
-    return '<div class="ph cover drawn ' + (o.cls || '') + '" style="' + (o.ratio ? 'aspect-ratio:' + o.ratio : '') + '">' + U.elevation(soc, { slice: true }) + '</div>';
+    // No photo yet: the society's name set in the heading face on the sage field, not a drawing
+    return '<div class="ph cover named ' + (o.cls || '') + '" style="' + (o.ratio ? 'aspect-ratio:' + o.ratio : '') + '"><span>' + U.esc(soc.name || '') + '</span></div>';
   };
 })();

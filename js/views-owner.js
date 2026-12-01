@@ -101,7 +101,7 @@ window.MS = window.MS || {};
       // No cover photo: the neighbourhood walk (js/walk.js) with the wake glyphs behind it, else the drawn towers
       const walk = !hasPhoto && S.near(soc) && soc.near.showOnBand ? U.walkScene(soc) : '';
       const bandCls = hasPhoto ? 'has-photo' : walk ? 'walk-band' : 'drawn';
-      const media = hasPhoto ? U.photo(soc.photos.cover, { eager: true }) : walk ? '' : U.elevation(soc);
+      const media = hasPhoto ? U.photo(soc.photos.cover, { eager: true }) : '';
       return '<section class="band ' + bandCls + '"><div class="band-media" aria-hidden="' + (hasPhoto ? 'false' : 'true') + '">' + media + '</div>' + (hasPhoto ? U.credit(soc.photos.cover, 'on-band') : '') +
         '<div class="band-in">' + U.crest(soc, 60) + '<div><h1>' + esc(soc.name) + '</h1><p>' + esc(soc.city) + '. ' + soc.flats + ' flats in ' + soc.wings.length + ' wing' + (soc.wings.length > 1 ? 's' : '') + '</p></div></div>' +
         (walk ? '<div class="band-walk">' + walk + '</div>' : '') + '</section>' +

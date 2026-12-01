@@ -293,3 +293,23 @@
 .sign-off small { display: block; color: #5a5248; font-size: .75rem; margin-top: 2px; }
 .vstamp { width: 96px; height: 96px; transform: rotate(-12deg); opacity: .72; fill: none; stroke: #3b4a8f; stroke-width: 2; }
 .vstamp text { fill: #3b4a8f; stroke: none; font-family: var(--font-body); }
+
+/* Sign-in: the record beside the sign-in box (two columns on wide screens) */
+.signin-body { text-align: left; justify-items: stretch; max-width: 1080px; margin: 0 auto; width: 100%; }
+@media (min-width: 900px) { .signin-body { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; column-gap: var(--s7); } }
+.si-intro .lede { margin-top: var(--s3); }
+.si-side { display: grid; gap: var(--s3); justify-items: center; }
+.si-record { margin: var(--s5) 0 0; padding: var(--s4) var(--s5); background: light-dark(#ffffffb3, #ffffff0d); border-radius: var(--r-md); }
+.si-record figcaption { color: var(--band-ink-2); font-size: var(--fs-xs); }
+.si-sentence { font-family: var(--font-display); font-size: var(--fs-lg); line-height: 1.4; margin: 6px 0 10px; }
+.si-record table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.si-record td { padding: 6px 0; border-top: 1px solid light-dark(#2127281f, #ffffff1f); }
+.si-record td.num { text-align: right; white-space: nowrap; padding-left: var(--s3); }
+.si-record td.tick { width: 1.5em; text-align: right; color: var(--band-mark); font-weight: 700; }
+.si-foot { margin-top: 8px; color: var(--band-ink-2); font-size: var(--fs-xs); }
+/* A society without a photo: its name on the sage field */
+.ph.named { background: var(--band); display: flex; align-items: flex-end; padding: var(--s4); }
+.ph.named span { font-family: var(--font-display); font-size: var(--fs-lg); color: var(--band-ink); line-height: 1.2; }
+img.crest { border-radius: var(--r-sm); object-fit: cover; background: var(--surface); }
+
+@media (max-width: 899px) { .si-intro { display: contents; } .si-record { order: 2; } .si-side { order: 1; } }

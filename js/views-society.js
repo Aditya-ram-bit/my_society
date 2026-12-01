@@ -28,8 +28,19 @@ window.MS = window.MS || {};
       card = '<div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="match-seal">' + U.seal() + '<h2>Welcome, ' + esc(MS.db.me.name) + '</h2><p class="muted">We found you in the owner register of <b>' + esc(soc.name) + '</b>, flat <b>' + esc(f.flat) + '</b>. Matched on your verified name and the phone the society holds for this flat.</p></div><button class="btn btn-primary" data-act="si-done">Go to my flat</button>';
     }
     return '<div class="signin enter"><div class="signin-top">' + langs + '</div><div class="signin-body">' +
-      '<div>' + U.wordmark('h1') + '<p class="lede" style="margin:12px auto 0">Every rupee, decision and vote of your society, open to every owner. Don’t trust us, check the record.</p></div>' +
-      '<div class="signin-card">' + card + '</div><p style="color:var(--band-ink-2);font-size:var(--fs-xs);max-width:40ch">Demo build with fictional data. Please don’t enter real phone numbers, Aadhaar or PAN.</p></div></div>';
+      '<div class="si-intro">' + U.wordmark('h1') + '<p class="lede">Every rupee, decision and vote of your society, open to every owner. Don’t trust us, check the record.</p>' + MS.recordPeek() + '</div>' +
+      '<div class="si-side"><div class="signin-card">' + card + '</div><p style="color:var(--band-ink-2);font-size:var(--fs-xs);max-width:40ch">Demo build with fictional data. Please don’t enter real phone numbers, Aadhaar or PAN.</p></div></div></div>';
+  };
+
+  // A real page of the record on the sign-in screen: last month's money and the largest approved payments
+  MS.recordPeek = () => {
+    const soc = S.soc('vv'); if (!soc) return '';
+    const m = S.latestMonth(soc), mo = S.month(soc, m);
+    const top = mo.bills.filter(b => b.status === 'approved').sort((x, y) => y.amount - x.amount).slice(0, 3);
+    return '<figure class="si-record"><figcaption>From the record of ' + esc(soc.name) + ', a demo society</figcaption><p class="si-sentence">' +
+      esc(t('home.sentence', { m: U.monthName(m), n: mo.paid, t: mo.flats, c: U.lakh(mo.collected), b: U.lakh(mo.total), r: U.lakh(mo.reserve) })) + '</p>' +
+      '<table>' + top.map(b => '<tr><td>' + esc(U.cat(b.cat)) + ', ' + esc(b.vendor) + '</td><td class="num">' + U.inr(b.amount) + '</td><td class="tick">✓</td></tr>').join('') + '</table>' +
+      '<p class="si-foot">Sign in and every line opens its bill.</p></figure>';
   };
 
   /* ---------- SOCIETIES ---------- */
@@ -111,10 +122,10 @@ window.MS = window.MS || {};
 
   MS.socPhotos = (s, canEdit) => {
     const g = (s.photos && s.photos.gallery) || [], cov = s.photos && s.photos.cover, key = r => r && (r.id || r.src);
-    const tiles = g.map((r, i) => MS.media.has(r) ? '<div class="tile">' + U.photo(r, { act: 'photo-open' }) + U.credit(r) + (canEdit ? '<div class="tile-actions">' + (key(r) === key(cov) ? '<span class="chip ok plain">Cover</span>' : '<button class="link-btn" data-act="photo-cover" data-soc="' + s.id + '" data-i="' + i + '">Make cover</button>') + '<button class="link-btn" data-act="photo-del" data-soc="' + s.id + '" data-i="' + i + '">Remove</button></div>' : '') + '</div>' : '').join('');
+    const tiles = g.map((r, i) => MS.media.has(r) ? '<div class="tile">' + U.photo(r, { act: 'photo-open' }) + U.credit(r) + (canEdit ? '<div class="tile-actions">' + (key(r) === key(cov) ? '<span class="chip ok plain">Cover</span>' : '<button class="link-btn" data-act="photo-cover" data-soc="' + s.id + '" data-i="' + i + '">Make cover</button>') + (s.photos.logo && key(r) === key(s.photos.logo) ? '<span class="chip ok plain">Logo</span>' : '<button class="link-btn" data-act="photo-logo" data-soc="' + s.id + '" data-i="' + i + '">Use as logo</button>') + '<button class="link-btn" data-act="photo-del" data-soc="' + s.id + '" data-i="' + i + '">Remove</button></div>' : '') + '</div>' : '').join('');
     if (!tiles && !canEdit) return '';
     return '<section class="panel pad" style="margin-bottom:20px"><div class="cluster" style="justify-content:space-between;margin-bottom:14px"><h2>Photos</h2>' + (canEdit ? MS.pickBtn('soc:' + s.id, 'Add a photo') : '') + '</div>' +
-      (tiles ? '<div class="photo-grid">' + tiles + '</div>' : '<div class="cluster" style="gap:20px;align-items:center">' + '<div style="width:220px">' + U.cover(s, { ratio: '16 / 9' }) + '</div><p class="muted" style="flex:1 1 240px">Until you add a photo, owners see this drawing of your wings. A photo of the entrance or towers makes the app feel like your society, especially for owners who live elsewhere.</p></div>') +
+      (tiles ? '<div class="photo-grid">' + tiles + '</div>' : '<div class="cluster" style="gap:20px;align-items:center">' + '<div style="width:220px">' + U.cover(s, { ratio: '16 / 9' }) + '</div><p class="muted" style="flex:1 1 240px">Until you add a photo, owners see the society’s name here. A photo of the entrance or towers makes the app feel like your society, especially for owners who live elsewhere.</p></div>') +
       (canEdit ? '<p class="faint" style="margin-top:12px">Photos are resized on this device before upload. Avoid faces, vehicle numbers and flat numbers on doors.' + (MS.media.persistent ? '' : ' This browser can’t keep photos after a reload.') + '</p>' : '') + '</section>';
   };
 

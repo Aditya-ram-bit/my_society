@@ -73,7 +73,7 @@ window.MS = window.MS || {};
 
   /* Society crest: gold double ring with the society's initials. One per society. */
   // A society's own logo when it has uploaded one; otherwise nothing, and its name is set in the heading face
-  U.crest = (soc, size) => soc && soc.logo ? '<img class="crest" src="' + esc(soc.logo) + '" width="' + (size || 48) + '" height="' + (size || 48) + '" alt="' + esc(soc.name) + ' logo">' : '';
+  U.crest = (soc, size) => { const ref = soc && soc.photos && soc.photos.logo, src = ref && MS.media && MS.media.src(ref); return src ? '<img class="crest" src="' + esc(src) + '" width="' + (size || 48) + '" height="' + (size || 48) + '" alt="' + esc(soc.name) + ' logo">' : ''; };
   // MySociety wordmark: the name in the heading face over a ruled line, like a heading in a record book
   U.wordmark = (tag) => '<' + (tag || 'span') + ' class="wordmark">MySociety</' + (tag || 'span') + '>';
   U.seal = () => '<svg class="seal" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="var(--ok-bg)"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="2 3"/><path d="m28 43 9 9 19-20" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
