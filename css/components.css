@@ -73,7 +73,7 @@ input, select, textarea { font-size: max(16px, 1rem); }
 .tabs .badge { position: absolute; top: 8px; left: calc(50% + 6px); }
 
 /* assistant button */
-.fab { position: fixed; right: var(--gutter); bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px)); z-index: 25; display: flex; align-items: center; gap: var(--s2); height: 52px; padding: 0 20px 0 16px; border: 1px solid var(--gold-400); border-radius: var(--r-pill); background: var(--plum-800); color: var(--gold-200); box-shadow: var(--lift); cursor: pointer; font-weight: 500; transition: transform var(--t-med) var(--ease-out), opacity var(--t-med); }
+.fab { position: fixed; right: var(--gutter); bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom, 0px)); z-index: 25; display: flex; align-items: center; gap: var(--s2); height: 52px; padding: 0 20px 0 16px; border: 1px solid var(--gold-400); border-radius: var(--r-md); background: var(--plum-800); color: var(--gold-200); box-shadow: var(--lift); cursor: pointer; font-weight: 500; transition: transform var(--t-med) var(--ease-out), opacity var(--t-med); }
 .fab svg { width: 22px; height: 22px; }
 .fab:hover { transform: translateY(-2px); }
 .fab[hidden] { display: none; }
@@ -114,7 +114,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
 .row-ico svg { width: 20px; height: 20px; }
 
 /* buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); padding: 0 22px; border-radius: var(--r-pill); border: 1px solid transparent; font-weight: 500; text-decoration: none; cursor: pointer; transition: background var(--t-fast), transform var(--t-fast), border-color var(--t-fast), color var(--t-fast); white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); padding: 0 22px; border-radius: var(--r-sm); border: 1px solid transparent; font-weight: 500; text-decoration: none; cursor: pointer; transition: background var(--t-fast), transform var(--t-fast), border-color var(--t-fast), color var(--t-fast); white-space: nowrap; }
 .btn svg { width: 20px; height: 20px; }
 .btn:active { transform: scale(.98); }
 .btn-primary { background: var(--brand-fill); color: var(--brand-ink); }
@@ -172,8 +172,8 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
 .file-drop svg { width: 28px; height: 28px; color: var(--gold); }
 
 /* segmented control */
-.seg { display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--surface-2); gap: 2px; flex-wrap: wrap; }
-.seg button { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); cursor: pointer; font-weight: 500; transition: background var(--t-med) var(--ease-out), color var(--t-fast); }
+.seg { display: inline-flex; padding: 4px; border-radius: var(--r-sm); background: var(--surface-2); gap: 2px; flex-wrap: wrap; }
+.seg button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); cursor: pointer; font-weight: 500; transition: background var(--t-med) var(--ease-out), color var(--t-fast); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px #00000022; }
 
 /* key-value list */
@@ -190,7 +190,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
 .sheet-root.open { pointer-events: auto; }
 .scrim { position: absolute; inset: 0; background: #1a0814; opacity: 0; transition: opacity var(--t-slow) var(--ease-out); }
 .sheet-root.open .scrim { opacity: .45; }
-.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88dvh; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-lg) var(--r-lg) 0 0; transform: translateY(104%); transition: transform var(--t-slow) var(--ease-sheet); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88dvh; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--r-sheet) var(--r-sheet) 0 0; transform: translateY(104%); transition: transform var(--t-slow) var(--ease-sheet); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .sheet-root.open .sheet { transform: none; }
 .sheet::before { content: ""; width: 40px; height: 4px; border-radius: 4px; background: var(--rule-2); margin: 10px auto 0; flex: none; }
 .sheet-h { display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s5) var(--s3); border-bottom: 1px solid var(--rule); }
@@ -199,7 +199,7 @@ a.row:hover, button.row:hover { background: var(--surface-2); }
 .sheet-f { display: flex; flex-wrap: wrap; gap: var(--s2); padding: var(--s3) var(--s5) var(--s4); border-top: 1px solid var(--rule); }
 .sheet-f .btn { flex: 1 1 140px; }
 @media (min-width: 980px) {
-  .sheet { left: auto; top: 0; width: min(520px, 92vw); max-height: none; border-radius: var(--r-lg) 0 0 var(--r-lg); transform: translateX(104%); }
+  .sheet { left: auto; top: 0; width: min(520px, 92vw); max-height: none; border-radius: var(--r-sheet) 0 0 var(--r-sheet); transform: translateX(104%); }
   .sheet::before { display: none; }
 }
 

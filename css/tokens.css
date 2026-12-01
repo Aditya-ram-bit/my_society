@@ -81,7 +81,7 @@
   --gutter: max(16px, 4vw);
 
   /* --- Radius: larger = more important (KNOB) --- */
-  --r-sm: 10px; --r-md: 18px; --r-lg: 24px; --r-pill: 999px;   /* KNOB: card roundness */
+  --r-sm: 8px; --r-md: 12px; --r-lg: 12px; --r-sheet: 20px; --r-pill: 999px;   /* KNOB: buttons 8, cards 12, sheets 20; pill only for status chips and meters */
 
   /* --- Elevation: thin and tinted, never grey blobs --- */
   --lift: 0 1px 2px light-dark(#2127280f, #00000040), 0 14px 30px -20px light-dark(#2127284d, #000000aa);

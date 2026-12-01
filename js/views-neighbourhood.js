@@ -53,7 +53,7 @@ window.MS = window.MS || {};
 
       // Emergency: helplines (tap to call) and nearby services by road
       const helpGrid = '<div class="sos-grid">' + S.helplines(soc).map(h => callBtn(h, h.main)).join('') + '</div>';
-      const emRows = em.map(p => '<tr><th scope="row"><b>' + esc(p.name) + '</b><small>' + esc(p.kind) + (p.tollFree ? ' · Toll-free <a href="tel:' + p.tollFree.replace(/\s/g, '') + '">' + esc(p.tollFree) + '</a>' : '') + '</small></th>' +
+      const emRows = em.map(p => '<tr><th scope="row"><b>' + esc(p.name) + '</b><small>' + esc(p.kind) + (p.tollFree ? '. Toll-free <a href="tel:' + p.tollFree.replace(/\s/g, '') + '">' + esc(p.tollFree) + '</a>' : '') + '</small></th>' +
         '<td class="num">' + ext(S.directions(soc, p.q), esc(t('sos.car', { n: p.car })), 'src-link') + '</td><td class="num">' + U.dist(p.km) + '</td>' + src(p) + checkBtn(p) + '</tr>').join('');
       const emSection = '<section class="panel" id="emergency" aria-labelledby="em-h"><div class="panel-h"><h2 id="em-h">' + esc(t('sos.title')) + '</h2></div>' +
         '<p class="panel-note">' + esc(t('sos.free')) + '</p><div class="pad-x">' + helpGrid + '</div>' +

@@ -42,7 +42,7 @@ window.MS = window.MS || {};
       '<div class="side-foot"><a href="#more" data-nav="more">' + I('more') + '<span>' + esc(t('nav.more')) + '</span></a><button class="btn btn-ghost" style="color:var(--side-ink);border-color:var(--rule-2);min-height:40px" data-act="tour">' + I('route') + 'Demo tour</button>' +
       '<div class="side-user"><span class="ava">' + esc(U.initials(S.person(soc, r))) + '</span><span><b style="font-weight:500">' + esc(S.person(soc, r)) + '</b><small>' + esc(MS.ROLES[r].label) + '</small></span></div></div></aside>' +
       '<div class="main-col"><header class="top" id="top"><div class="top-main"><button class="top-soc eyebrow" data-act="soc-sheet" aria-label="Switch society">' + I('shield') + esc(soc.name) + '</button>' +
-      '<div class="top-row"><div class="top-title" id="top-title"></div>' + (r === 'owner' && S.myFlat(soc) ? '<span class="tag gold">' + esc(t('home.flat', { f: S.myFlat(soc).flat })) + '</span>' : '<span class="pill-role">' + esc(MS.ROLES[r].label) + '</span>') + '</div>' +
+      '<div class="top-row"><div class="top-title" id="top-title"></div>' + (r === 'owner' ? '' : '<span class="pill-role">' + esc(MS.ROLES[r].label) + '</span>') + '</div>' +
       '<div class="top-meta">' + I('today') + '<span>' + fyLabel() + '</span></div></div>' +
       '<div class="top-acts">' + (['owner', 'tenant'].includes(r) ? '<a class="sos-btn" href="#neighbourhood" aria-label="' + esc(t('home.sos')) + '">SOS</a>' : '') + '<button class="icon-btn" data-act="lang-sheet" aria-label="' + esc(t('more.lang')) + '">' + I('globe') + '</button>' +
       '<button class="icon-btn" data-act="theme-toggle" aria-label="' + (isDark() ? 'Switch to light mode' : 'Switch to dark mode') + '">' + I(isDark() ? 'sun' : 'moon') + '</button>' +
@@ -64,7 +64,7 @@ window.MS = window.MS || {};
   function fyLabel() {
     const d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1, start = m >= 4 ? y : y - 1;
     const q = m >= 4 && m <= 6 ? ['Q1', 'Apr–Jun'] : m >= 7 && m <= 9 ? ['Q2', 'Jul–Sep'] : m >= 10 ? ['Q3', 'Oct–Dec'] : ['Q4', 'Jan–Mar'];
-    return 'FY ' + start + '-' + String(start + 1).slice(2) + ' · ' + q[0] + '<span class="fy-q"> (' + q[1] + ')</span>';
+    return 'FY ' + start + '-' + String(start + 1).slice(2) + ', ' + q[0] + '<span class="fy-q"> (' + q[1] + ')</span>';
   }
   /* Notifications, worked out from the records for each role */
   function notes() {

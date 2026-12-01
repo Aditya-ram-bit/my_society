@@ -84,7 +84,7 @@ window.MS = window.MS || {};
       show: () => '<b>' + esc(soc.name) + '</b>: ' + soc.flats + ' flats in wings ' + esc(soc.wings.join(', ')) + '. Maintenance ₹' + soc.rate.toFixed(2) + ' per sq ft, billed ' + esc(soc.billing.toLowerCase()) + '. Quorum ' + soc.quorumPct + '% of flats. Reserves ' + U.lakh(soc.reserves) + '.' });
     const roles = { chair: 'President', secretary: 'Secretary', treasurer: 'Treasurer', office: 'Office manager' };
     add({ type: 'people', title: 'Committee: president, secretary, treasurer, office manager', href: '#society', rank: 1.4, text: 'committee members who runs ' + Object.keys(soc.committee).map(k => (k === 'chair' ? 'president chair ' : k + ' ') + soc.committee[k]).join(' '),
-      show: () => Object.keys(soc.committee).map(k => esc(roles[k] || k) + ': <b>' + esc(soc.committee[k]) + '</b>').join(' · ') });
+      show: () => Object.keys(soc.committee).map(k => esc(roles[k] || k) + ': <b>' + esc(soc.committee[k]) + '</b>').join(', ') });
     if (tenant) {
       S.notices(soc).forEach(n => add({ type: 'notice', title: n.title, href: '#notice-' + n.id, date: n.date, text: 'notice ' + n.body + ' ' + n.by, show: () => '<b>' + esc(n.title) + '</b> (' + U.date(n.date) + '). ' + esc(n.body) }));
       S.events(soc).forEach(e => add({ type: 'event', title: e.title, href: '#events', date: e.when, text: 'event ' + e.where, show: () => '<b>' + esc(e.title) + '</b>: ' + U.date(e.when, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + U.time(e.when) + ', ' + esc(e.where) }));
@@ -101,7 +101,7 @@ window.MS = window.MS || {};
       add({ type: 'bill', title: b.vendor + ' ' + (MS.CATS[b.cat] || [b.cat])[0], href: '#bill-' + b.id, m: b.m, amount: b.amount, cat: b.cat, id: b.id,
         text: 'bill invoice vendor ' + cat3(b.cat) + ' ' + b.inv + ' ' + mon(b.m) + ' ' + b.status + (b.status === 'hold' ? ' on hold' : '') + ' ' + (b.lines || []).map(l => l[0]).join(' ') + (b.flag ? ' flag flagged ' + b.flag.title + ' ' + b.flag.detail + ' ' + b.flag.rule : ''),
         show: () => '<b>' + esc(b.vendor) + '</b>, ' + esc(U.cat(b.cat)) + ', ' + esc(U.monthName(b.m)) + ': ' + U.inr(b.amount) + ' <span class="faint">(' + esc(MS.t(b.status === 'hold' ? 'st.hold' : 'st.' + b.status)) + ')</span>' +
-          (b.flag ? '<br>' + esc(b.flag.title) + '. ' + esc(b.flag.detail) : '') + (b.hist && b.hist[1] ? '<br><small class="faint">3-month average ' + U.inr(b.hist[1]) + ' · ' + U.inr(b.amount) + ' ÷ ' + U.inr(b.hist[1]) + ' = ' + (b.amount / b.hist[1]).toFixed(2) + '×</small>' : '') });
+          (b.flag ? '<br>' + esc(b.flag.title) + '. ' + esc(b.flag.detail) : '') + (b.hist && b.hist[1] ? '<br><small class="faint">3-month average ' + U.inr(b.hist[1]) + '. ' + U.inr(b.amount) + ' ÷ ' + U.inr(b.hist[1]) + ' = ' + (b.amount / b.hist[1]).toFixed(2) + '×</small>' : '') });
     });
     S.decisions(soc).forEach(d => {
       const b = S.bill(d.bill) || { vendor: '', cat: '', amount: 0 };

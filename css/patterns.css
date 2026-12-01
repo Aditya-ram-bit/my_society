@@ -8,7 +8,7 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .panel-h h2 { font-size: 1.25rem; }
 
 /* Eyebrow: small gold label with an icon (KNOB: letter spacing) */
-.eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--gold); line-height: 1.3; }
+.eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600;  color: var(--gold); line-height: 1.3; }
 .eyebrow svg { width: 15px; height: 15px; flex: none; }
 .lede { color: var(--ink-2); margin-top: 8px; max-width: 60ch; }
 .pg-head { margin-bottom: var(--s5); }
@@ -55,7 +55,7 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 /* ---------- Pills with counts (filters) ---------- */
 .fpills { display: flex; gap: var(--s2); overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
 .fpills::-webkit-scrollbar { display: none; }
-.fpills button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: var(--r-pill); border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink); font-weight: 500; cursor: pointer; transition: background var(--t-med) var(--ease-out), color var(--t-fast), border-color var(--t-fast); }
+.fpills button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: var(--r-sm); border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink); font-weight: 500; cursor: pointer; transition: background var(--t-med) var(--ease-out), color var(--t-fast), border-color var(--t-fast); }
 .fpills button[aria-pressed="true"] { background: var(--plum-800); border-color: var(--plum-800); color: #fff; }
 .fpills .n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: color-mix(in srgb, currentColor 14%, transparent); font-size: var(--fs-xs); }
 
@@ -114,7 +114,7 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .acard-top h3 { font-size: 1.375rem; margin: 4px 0 2px; }
 .acard-top small { color: var(--ink-3); font-size: var(--fs-sm); }
 .pay { text-align: right; flex: none; }
-.pay small { display: block; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.pay small { display: block; font-size: var(--fs-xs); font-weight: 600;  color: var(--ink-3); }
 .pay b { font-family: var(--font-display); font-weight: 700; font-size: 1.75rem; line-height: 1.1; }
 .callout { display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; }
 .callout svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
@@ -214,3 +214,10 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
   .q-table td[data-label="Check"], .q-table td[data-label="Decision"] { grid-column: 1 / -1; }
   .q-acts { justify-content: stretch; margin-top: 6px; } .q-acts .btn { flex: 1; }
 }
+
+/* ---------- Less template chrome (audit fixes 5, 6, 14, 15, 16) ---------- */
+.eyebrow { color: var(--ink-2); font-weight: 500; letter-spacing: 0; text-transform: none; }
+.eyebrow svg, .tag svg, .top-meta svg, .acard-meta svg { display: none; }
+.rows .row-ico:not([style]) { display: none; }          /* icon tiles in plain lists; coloured status tiles stay */
+@media (min-width: 900px) { .top-soc { display: none; } }   /* the sidebar already names the society */
+.app[data-band="1"] .top .top-soc { display: none; }      /* the band names it on home */

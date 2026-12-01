@@ -207,8 +207,8 @@ window.MS = window.MS || {};
     const list = (want ? em.filter(p => p.type === want) : ['hospital', 'police', 'fire'].map(t => em.find(p => p.type === t)).filter(Boolean)).slice(0, 3);
     const calls = (S.helplines(soc) || []).filter(h => h.main || (want === 'fire' && h.n === '101'));
     return {
-      html: '<p><b>' + esc(tr('sosHead')) + '</b></p><p class="ask-acts">' + calls.map(h => '<a class="btn ask-call" href="tel:' + h.n + '">' + esc(h.n) + ' · ' + esc(MS.t(h.k)) + '</a>').join('') + '</p>' +
-        (list.length ? '<p>' + esc(tr('sosNear')) + '</p><table>' + list.map(p => row2(esc(p.name) + '<br><small class="faint">' + esc(p.kind) + (p.tollFree ? ' · ' + esc(p.tollFree) : '') + '</small>', '<a href="' + esc(S.directions(soc, p.q)) + '" target="_blank" rel="noopener noreferrer">' + esc(MS.t('sos.car', { n: p.car })) + '</a><br><small class="faint">' + U.dist(p.km) + '</small>')).join('') + '</table>' : ''),
+      html: '<p><b>' + esc(tr('sosHead')) + '</b></p><p class="ask-acts">' + calls.map(h => '<a class="btn ask-call" href="tel:' + h.n + '">' + esc(h.n) + ', ' + esc(MS.t(h.k)) + '</a>').join('') + '</p>' +
+        (list.length ? '<p>' + esc(tr('sosNear')) + '</p><table>' + list.map(p => row2(esc(p.name) + '<br><small class="faint">' + esc(p.kind) + (p.tollFree ? ', ' + esc(p.tollFree) : '') + '</small>', '<a href="' + esc(S.directions(soc, p.q)) + '" target="_blank" rel="noopener noreferrer">' + esc(MS.t('sos.car', { n: p.car })) + '</a><br><small class="faint">' + U.dist(p.km) + '</small>')).join('') + '</table>' : ''),
       sources: [src(MS.navLabel('neighbourhood'), '#neighbourhood')]
     };
   }
