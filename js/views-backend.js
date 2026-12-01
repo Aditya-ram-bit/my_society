@@ -272,16 +272,15 @@ window.MS = window.MS || {};
 
   const POSTS = ['president', 'vice_president', 'secretary', 'joint_secretary', 'treasurer'];
   function electionForm() {
-    // The elected people must be owners; the list is whatever the read rules let this person see
+    // The elected people must be owners. society_owners() gives any member their names and flats, no phone numbers.
     const st = B.get('owners', async () => {
-      const { data, error } = await B.client.from('memberships').select('profile_id, flats(flat_no), profiles(full_name)').eq('society_id', S.soc().id).eq('kind', 'owner').eq('status', 'active').limit(1000);
-      if (error) throw error;
-      const seen = {}; return (data || []).filter(m => m.profiles && !seen[m.profile_id] && (seen[m.profile_id] = 1)).map(m => ({ id: m.profile_id, name: m.profiles.full_name, flat: m.flats && m.flats.flat_no })).sort((a, b) => a.name.localeCompare(b.name));
+      const rows = await B.rpc('society_owners', { p_society: S.soc().id });
+      const seen = {}; return (rows || []).filter(o => !seen[o.profile_id] && (seen[o.profile_id] = 1)).map(o => ({ id: o.profile_id, name: o.full_name, flat: o.flat_no })).sort((a, b) => a.name.localeCompare(b.name));
     });
     if (st.state === 'loading') return loading('Loading the owner list…');
     if (st.state === 'error') return failed(st.error, 'owners');
     const owners = st.data;
-    if (owners.length < 2) return U.note('You can’t see the owner list, so you can’t pick who was elected. Ask the outgoing secretary to record the election, or MySociety.', 'warn', 'info');
+    if (!owners.length) return U.note('No owners are on record for this society yet, so nobody can be picked. Ask MySociety.', 'warn', 'info');
     const opt = (sel) => '<option value="">Not filled</option>' + owners.map(o => '<option value="' + o.id + '"' + (o.id === sel ? ' selected' : '') + '>' + esc(o.name) + (o.flat ? ', ' + esc(o.flat) : '') + '</option>').join('');
     return '<form data-form="election" class="panel pad stack" novalidate><label class="field"><span>Date of the election</span><input class="input" type="date" name="held" required max="' + new Date().toISOString().slice(0, 10) + '"></label>' +
       '<label class="field"><span>Result document</span><input class="input" type="file" name="doc" accept="application/pdf,image/*"><small>The signed result or minutes. PDF or photo.</small></label>' +

@@ -97,6 +97,7 @@ window.MS = window.MS || {};
   B.verifyCode = async (digits, code) => {
     const { error } = await sb.auth.verifyOtp({ phone: B.phone(digits), token: String(code).replace(/\D/g, ''), type: 'sms' });
     if (error) { note('verifyCode', error); throw error; }
+    MS.session.role = null;   // a fresh sign-in starts on the person's most responsible role
     return loadContext();
   };
   B.signOut = async () => { try { await sb.auth.signOut(); } catch (e) { note('signOut', e); } B.ctx = null; B.user = null; MS.session.signedIn = false; B.cache = {}; };
@@ -186,7 +187,16 @@ window.MS = window.MS || {};
     });
   }
   B.reloadMoney = async () => { await loadDues(); };
-  B.refresh = async () => { if (!B.ctx) return; await B.load(); B.cache = {}; };
+  // After any action: who I am can change too (a completed handover moves a post), so re-read my roles first
+  B.refresh = async () => {
+    if (!B.ctx) return;
+    try { B.ctx = await B.rpc('my_context'); } catch (e) { /* keep the last known roles */ }
+    const roles = B.roles();
+    MS.session.signedIn = roles.length > 0;
+    if (roles.length && !roles.includes(MS.session.role)) { MS.session.role = roles[0]; MS.save(); }
+    if (roles.length) { MS.ROLES.committee.label = B.postLabel('committee'); await B.load(); }
+    B.cache = {};
+  };
 
   /* ---------- notifications, for the bell ---------- */
   B.notes = () => (B.data.notifs || []).filter(n => !n.read_at).map(n => ({ icon: /handover|code/i.test(n.title) ? 'shield' : /pay|upi|bank/i.test(n.title) ? 'money' : 'bell', title: n.title, sub: n.body || U_date(n.created_at), href: n.link || MS.homeRoute(), id: n.id }));
