@@ -55,7 +55,7 @@
 .walk .w-walker { fill: var(--w-walker); stroke: var(--w-halo); stroke-width: 1.5; }
 .walk .w-cloud { fill: var(--w-cloud); stroke: var(--w-cloud-line); stroke-width: 1.1; }
 .walk .w-pin rect, .walk .w-pin path { fill: var(--w-pin); stroke: none; }
-.walk .w-pin text { fill: var(--w-pin-ink); stroke: none; font-size: 14px; font-weight: 700; }
+.walk .w-pin text { fill: var(--w-pin-ink); stroke: none; font-size: var(--fs-xs); font-weight: 700; }
 
 /* Places: hover, focus or tap lifts the drawing and swaps walk time for distance */
 .walk .spot { cursor: pointer; outline: none; }
@@ -63,8 +63,8 @@
 .walk .spot > :not(.w-hit) { pointer-events: none; }
 .walk .w-lift { transition: transform 420ms cubic-bezier(.34, 1.56, .64, 1); }
 .walk .w-lbl { stroke: none; }
-.walk .w-name { fill: var(--w-label); font-size: 14px; font-weight: 600; }
-.walk .w-sub { font-size: 12.5px; transition: opacity var(--t-med) var(--ease-out); }
+.walk .w-name { fill: var(--w-label); font-size: var(--fs-xs); font-weight: 600; }
+.walk .w-sub { font-size: var(--fs-xs); transition: opacity var(--t-med) var(--ease-out); }
 .walk .w-walk { fill: var(--w-muted); }
 .walk .w-km { fill: var(--w-hot); opacity: 0; font-weight: 600; }
 .walk .spot:is(:hover, :focus-visible, .on) .w-lift { transform: translateY(-8px); }
@@ -102,7 +102,7 @@
 .sos-call { display: grid; gap: 2px; align-content: center; min-height: 64px; padding: var(--s3) var(--s4); border-radius: var(--r-md); border: 1px solid var(--rule-2); background: var(--surface); color: var(--ink); text-decoration: none; transition: border-color var(--t-fast), background var(--t-fast); }
 .sos-call:hover { border-color: var(--bad); }
 .sos-call:focus-visible { outline: 2px solid var(--bad); outline-offset: 2px; }
-.sos-call .sos-n { font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; line-height: 1.1; color: var(--bad); font-variant-numeric: tabular-nums; }
+.sos-call .sos-n { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 700; line-height: 1.1; color: var(--bad); font-variant-numeric: tabular-nums; }
 .sos-call .sos-l { font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.3; }
 .sos-call.main { background: var(--bad-bg); border-color: transparent; }
 .sos-row .row-main small { font-size: var(--fs-xs); }

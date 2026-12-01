@@ -264,7 +264,7 @@ window.MS = window.MS || {};
     'copy-log': () => {
       const soc = S.soc(), rows = S.decisions(soc).map(d => { const b = S.bill(d.bill); return [d.at, d.act, b ? b.vendor : d.bill, b ? b.inv : '', b ? b.amount : '', d.by, (d.note || '').replace(/"/g, '""')].map(x => '"' + x + '"').join(','); });
       const text = 'Time,Decision,Vendor,Invoice,Amount,By,Note\n' + rows.join('\n');
-      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => U.toast('Copied ' + rows.length + ' entries as CSV.'), () => U.sheet('Decision log as CSV', '<textarea class="textarea" style="min-height:240px;font-size:13px" readonly>' + esc(text) + '</textarea>'));
+      (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => U.toast('Copied ' + rows.length + ' entries as CSV.'), () => U.sheet('Decision log as CSV', '<textarea class="textarea" style="min-height:240px;font-size:var(--fs-xs)" readonly>' + esc(text) + '</textarea>'));
     },
     qtoggle: el => { const g = el.closest('.qgroup'), ul = g.querySelector('ul'), open = ul.hidden; ul.hidden = !open; el.setAttribute('aria-expanded', open); g.setAttribute('open-state', open ? '1' : '0'); },
     answered: el => { A.answerGroup(el.dataset.id, el.dataset.k); U.toast('Marked answered.'); render(); },

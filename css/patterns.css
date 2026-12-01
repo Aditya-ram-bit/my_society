@@ -3,9 +3,9 @@
    bold serif headings and figures, gold eyebrows, plum statement cards, pills with counts. */
 
 h1, h2, h3 { font-weight: 600; letter-spacing: -0.015em; }
-h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
+h1 { font-size: var(--fs-xl); }
 .panel { border-color: var(--rule); box-shadow: var(--card-shadow); }
-.panel-h h2 { font-size: 1.25rem; }
+.panel-h h2 { font-size: var(--fs-lg); }
 
 /* Eyebrow: small gold label with an icon (KNOB: letter spacing) */
 .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 600;  color: var(--gold); line-height: 1.3; }
@@ -19,13 +19,13 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .top-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .top-soc { justify-self: start; border: 0; background: none; padding: 0; cursor: pointer; min-height: 24px; }
 .top-row { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
-.top-title { flex: 0 1 auto; font-size: 1.375rem; font-weight: 600; }
+.top-title { flex: 0 1 auto; font-size: var(--fs-lg); font-weight: 600; }
 .pill-role { flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--r-pill); background: var(--plum-800); color: #fff; font-size: var(--fs-xs); font-weight: 600; }
 .top-meta { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs); color: var(--ink-2); }
 .top-meta svg { width: 14px; height: 14px; color: var(--gold); }
 .top-acts { display: flex; align-items: center; gap: 6px; padding-top: 4px; }
 .bell { position: relative; }
-.bell .dot { position: absolute; top: 6px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.bell .dot { position: absolute; top: 6px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: var(--fs-xs); font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
 .me { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--plum-800); color: #fff; cursor: pointer; }
 .me svg { width: 20px; height: 20px; }
 .app[data-band="1"] .top { background: var(--band); }
@@ -62,12 +62,12 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 /* ---------- Plum statement card ---------- */
 .hero-card { position: relative; overflow: hidden; padding: var(--s5); border-radius: var(--r-lg); background: var(--hero-bg); color: var(--hero-ink); box-shadow: none; isolation: isolate; }
 .hero-card .eyebrow { color: var(--hero-mark); }
-.hero-card .big { display: block; margin: 10px 0 2px; font-family: var(--font-display); font-weight: 700; font-size: clamp(2rem, 1.6rem + 1.8vw, 2.75rem); line-height: 1.05; }
+.hero-card .big { display: block; margin: 10px 0 2px; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-num); line-height: 1.05; }
 .hero-card .sub { color: var(--hero-ink-2); font-size: var(--fs-sm); }
 .hero-card .src { text-decoration-color: var(--hero-mark); }
 .hero-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid light-dark(#2127281f, #ffffff1f); }
 .hero-split small { display: block; color: var(--hero-ink-2); font-size: var(--fs-xs); }
-.hero-split b { font-family: var(--font-display); font-size: 1.375rem; font-weight: 600; }
+.hero-split b { font-family: var(--font-display); font-size: var(--fs-lg); font-weight: 600; }
 .hero-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin-top: var(--s4); font-size: var(--fs-xs); color: var(--hero-ink-2); flex-wrap: wrap; }
 .hero-foot .ok { color: var(--hero-mark); display: inline-flex; gap: 6px; align-items: center; }
 .hero-foot svg { width: 15px; height: 15px; }
@@ -80,7 +80,7 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .kpi-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
 .kpi-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--gold-chip); color: var(--gold-chip-ink); }
 .kpi-ico svg { width: 20px; height: 20px; }
-.kpi b { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.375rem, 1.1rem + 1vw, 1.75rem); line-height: 1.1; }
+.kpi b { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-lg); line-height: 1.1; }
 .kpi span { color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.35; }
 .tag { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 .tag.gold { background: var(--gold-chip); color: var(--gold-chip-ink); }
@@ -91,14 +91,14 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 
 /* ---------- Greeting card (resident home) ---------- */
 .greet { padding: var(--s5); }
-.greet h2 { font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2rem); margin: 8px 0 4px; }
+.greet h2 { font-size: var(--fs-lg); margin: 8px 0 4px; }
 .greet .cluster { margin-top: 12px; }
 
 /* ---------- Queue summary ---------- */
 .sumcard { padding: var(--s4) var(--s5) var(--s5); display: grid; gap: var(--s4); }
 .sumcard .row1 { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s3); flex-wrap: wrap; }
 .sumcard small { display: block; color: var(--ink-2); font-size: var(--fs-sm); }
-.sumcard .big { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.25rem); }
+.sumcard .big { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-xl); }
 .sumcard .big + span { color: var(--ink-2); margin-left: 6px; }
 
 /* ---------- Anomaly / bill cards with inline decisions ---------- */
@@ -111,11 +111,11 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .acard-strip .tag { margin-left: auto; background: #ffffff2e; color: #fff; text-transform: none; letter-spacing: 0; }
 .acard-body { padding: var(--s4) var(--s4) var(--s4); display: grid; gap: var(--s3); }
 .acard-top { display: flex; justify-content: space-between; gap: var(--s3); }
-.acard-top h3 { font-size: 1.375rem; margin: 4px 0 2px; }
+.acard-top h3 { font-size: var(--fs-lg); margin: 4px 0 2px; }
 .acard-top small { color: var(--ink-3); font-size: var(--fs-sm); }
 .pay { text-align: right; flex: none; }
 .pay small { display: block; font-size: var(--fs-xs); font-weight: 600;  color: var(--ink-3); }
-.pay b { font-family: var(--font-display); font-weight: 700; font-size: 1.75rem; line-height: 1.1; }
+.pay b { font-family: var(--font-display); font-weight: 700; font-size: var(--fs-xl); line-height: 1.1; }
 .callout { display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; }
 .callout svg { width: 20px; height: 20px; flex: none; margin-top: 1px; }
 .callout b { display: block; font-weight: 600; }
@@ -136,13 +136,13 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 
 /* ---------- Poll card ---------- */
 .poll-card .tags { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.poll-card h2 { font-size: 1.375rem; margin-bottom: 12px; }
+.poll-card h2 { font-size: var(--fs-lg); margin-bottom: 12px; }
 .poll-card .meter { height: 10px; }
 .poll-card .poll-meter .mark { background: var(--gold); }
 
 /* ---------- Committee portfolios ---------- */
 .people .row { padding-block: 14px; }
-.people .ava { width: 44px; height: 44px; font-family: var(--font-display); font-weight: 600; font-size: 1.125rem; background: var(--surface-2); color: var(--ink); }
+.people .ava { width: 44px; height: 44px; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-md); background: var(--surface-2); color: var(--ink); }
 
 /* ---------- Notifications sheet ---------- */
 .notes .row-ico { width: 36px; height: 36px; }
@@ -171,7 +171,7 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .top-row .tag, .top-row .pill-role { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 24px; }
 
 /* ---------- Owner home: what needs you, and the month's money as a sentence ---------- */
-.needs-panel h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem); }
+.needs-panel h2 { font-size: var(--fs-lg); }
 .needs { display: grid; margin-top: var(--s3); }
 .needs a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s3); padding: 14px 0; border-top: 1px solid var(--rule); color: inherit; text-decoration: none; }
 .needs a:first-child { border-top: 0; }
@@ -181,10 +181,10 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .needs .go { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--ink-3); }
 .needs .go svg { width: 18px; height: 18px; }
 .needs a:hover b { text-decoration: underline; text-underline-offset: 3px; }
-.money-sentence .sentence { font-family: var(--font-display); font-size: clamp(1.25rem, 1.05rem + .8vw, 1.625rem); line-height: 1.4; margin: 0; }
+.money-sentence .sentence { font-family: var(--font-display); font-size: var(--fs-lg); line-height: 1.4; margin: 0; }
 .money-sentence .sentence .src, .money-sentence .sub .src { font: inherit; font-weight: 700; color: inherit; }
 .money-sentence .sub { margin-top: var(--s3); color: var(--hero-ink-2); font-size: var(--fs-sm); }
-.sos-btn { display: inline-grid; place-items: center; height: 32px; padding: 0 10px; margin-right: 4px; border-radius: var(--r-sm); background: var(--bad); color: #fff; font-weight: 700; font-size: 0.8125rem; letter-spacing: .04em; text-decoration: none; }
+.sos-btn { display: inline-grid; place-items: center; height: 32px; padding: 0 10px; margin-right: 4px; border-radius: var(--r-sm); background: var(--bad); color: #fff; font-weight: 700; font-size: var(--fs-xs); letter-spacing: .04em; text-decoration: none; }
 @media (max-width: 899px) { .home .wide-only { display: none; } }
 
 /* ---------- Treasurer bill queue: a table, not cards ---------- */
@@ -255,14 +255,14 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .ledger-t td { padding: 10px var(--s3); border-bottom: 1px solid var(--rule); vertical-align: top; }
 .ledger-t .r { text-align: right; }
 .ledger-t th.r, .ledger-t td.r { border-left: 1px solid var(--rule-2); }           /* ruled money columns, as in a cash book */
-.ledger-t td.l-bal { font-family: var(--font-display); font-size: 1.0625rem; }
+.ledger-t td.l-bal { font-family: var(--font-display); font-size: var(--fs-md); }
 .ledger-t td.l-bal.neg { color: var(--bad); }
 .ledger-t .l-date { white-space: nowrap; color: var(--ink-2); width: 4.5em; }
 .ledger-t .l-part a, .ledger-t .l-part .src { color: inherit; text-decoration: none; font: inherit; text-align: left; }
 .ledger-t .l-part a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .ledger-t .l-part small { display: block; color: var(--ink-3); font-size: var(--fs-xs); }
 .ledger-t .l-chk { white-space: nowrap; color: var(--ink-2); font-size: var(--fs-xs); }
-.ledger-t .tick { color: var(--gold); font-weight: 700; font-size: 1rem; }               /* the auditor's tick */
+.ledger-t .tick { color: var(--gold); font-weight: 700; font-size: var(--fs-md); }               /* the auditor's tick */
 .ledger-t tfoot td { font-weight: 600; border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); }
 @media (max-width: 700px) { .ledger-t .l-date, .ledger-t .l-chk, .ledger-t .l-part small { display: none; } .ledger-t th, .ledger-t td { padding: 8px 6px; } .ledger-t { font-size: var(--fs-xs); } }
 

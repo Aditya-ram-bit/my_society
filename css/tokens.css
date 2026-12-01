@@ -35,7 +35,7 @@
   --ink-3:    light-dark(#5c686a, #8f9b94);
   --rule:     light-dark(#e9e7e0, #2e3738);
   --rule-2:   light-dark(#dedbd2, #3a4546);
-  --brand:    light-dark(var(--slate-800), #b0c4b1);
+  --brand:    light-dark(#445052, #b0c4b1);   /* text in the brand colour reads as ink-2: four text colours plus status */
   --brand-ink:light-dark(#ffffff, #172022);
   --brand-fill: light-dark(var(--slate-800), #b0c4b1);
   --gold:     light-dark(var(--garnet), #edafb8);   /* accent text */
@@ -70,6 +70,7 @@
   /* --- Type (KNOB) --- */
   --font-display: "Tiro Devanagari Hindi", "Tiro Kannada", Georgia, serif;   /* KNOB: one book face for English, Hindi and Kannada headings */
   --font-body: "Hind", "Hind Mysuru", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
+  /* Six sizes, nothing else (audit fix 18). The wordmark and paper copies of bills are drawings and keep their own. */
   --fs-xs: 0.8125rem;   /* 13px, smallest allowed */
   --fs-sm: 0.9375rem;   /* 15px */
   --fs-md: 1rem;        /* 16px body */

@@ -52,7 +52,7 @@ window.MS = window.MS || {};
 
   const meetingCard = (m) => {
     const d = new Date(m.when);
-    return '<a class="row" href="#meeting-' + m.id + '" style="padding-block:16px"><div class="row-ico" style="width:56px;height:60px;display:grid;align-content:center;background:var(--info-bg)"><b style="font-family:var(--font-display);font-weight:400;font-size:1.5rem;line-height:1">' + d.getDate() + '</b><small style="font-size:.75rem">' + esc(U.date(m.when, { month: 'short' })) + '</small></div>' +
+    return '<a class="row" href="#meeting-' + m.id + '" style="padding-block:16px"><div class="row-ico" style="width:56px;height:60px;display:grid;align-content:center;background:var(--info-bg)"><b style="font-family:var(--font-display);font-weight:400;font-size:var(--fs-lg);line-height:1">' + d.getDate() + '</b><small style="font-size:var(--fs-xs)">' + esc(U.date(m.when, { month: 'short' })) + '</small></div>' +
       '<div class="row-main"><b>' + esc(m.title) + '</b><small>' + esc(U.date(m.when, { weekday: 'long' })) + ', ' + esc(U.time(m.when)) + '. ' + esc(m.where) + '</small></div>' + I('chev', 'chev') + '</a>';
   };
   const noticeRows = (list) => list.map(n => '<a class="row" href="#notice-' + n.id + '"><div class="row-main"><b>' + esc(n.title) + '</b><small>' + esc(U.date(n.date)) + '</small></div>' + (MS.media.has(n.photo) ? U.photo(n.photo, { cls: 'thumb' }) : '') + I('chev', 'chev') + '</a>').join('');
