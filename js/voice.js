@@ -13,6 +13,8 @@ window.MS = window.MS || {};
   const LOCALE = { en: 'en-IN', kn: 'kn-IN', hi: 'hi-IN' };
   const NAMES = { en: 'English', kn: 'ಕನ್ನಡ', hi: 'हिन्दी' };
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Hide the mic where the page may not use it (for example inside the published demo's frame)
+  const micAllowed = (() => { try { const pp = document.permissionsPolicy || document.featurePolicy; return pp ? pp.allowsFeature('microphone') : true; } catch (e) { return true; } })();
   const synth = window.speechSynthesis;
   let on = false, rec = null, audio = null;
   try { on = localStorage.getItem('mysociety-demo:voice') === '1'; } catch (e) { /* storage off */ }
@@ -67,10 +69,10 @@ window.MS = window.MS || {};
   }
 
   MS.voice = {
-    canListen: !!Rec, canSpeak: !!synth || !!MS.VOICE.ttsEndpoint,
+    canListen: !!Rec && micAllowed, canSpeak: !!synth || !!MS.VOICE.ttsEndpoint,
     get on() { return on; },
     // markup for the Ask sheet: mic button (if supported) and the read-aloud switch
-    micButton: () => Rec ? '<button type="button" class="btn btn-ghost voice-mic" data-voice="mic" aria-pressed="false" aria-label="Speak your question (' + esc(NAMES[MS.lang] || 'English') + ')">' + U.icon('mic') + '</button>' : '',
+    micButton: () => Rec && micAllowed ? '<button type="button" class="btn btn-ghost voice-mic" data-voice="mic" aria-pressed="false" aria-label="Speak your question (' + esc(NAMES[MS.lang] || 'English') + ')">' + U.icon('mic') + '</button>' : '',
     speakToggle: () => (synth || MS.VOICE.ttsEndpoint) ? '<button type="button" class="voice-toggle" data-voice="speak" aria-pressed="' + on + '">' + U.icon(on ? 'volume' : 'mute') + '<span>' + (on ? 'Reading answers aloud' : 'Read answers aloud') + '</span></button>' : '',
     // called by the app after each answer
     onAnswer(a, lang) { if (on && a && a.html) speak(a.html, lang || MS.lang || 'en'); },

@@ -20,6 +20,7 @@ window.MS = window.MS || {};
     reading: ['Reading this screen: {s}', 'ಈ ಪರದೆ: {s}', 'यह स्क्रीन: {s}'],
     langs: ['Ask in English, ಕನ್ನಡ or हिन्दी.', 'English, ಕನ್ನಡ ಅಥವಾ हिन्दी ಯಲ್ಲಿ ಕೇಳಿ.', 'English, ಕನ್ನಡ या हिन्दी में पूछें।'],
     fullPage: ['Open the full chat', 'ಪೂರ್ಣ ಚಾಟ್ ತೆರೆಯಿರಿ', 'पूरी चैट खोलें'],
+    calcHow: ['Worked out on your device:', 'ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಲೆಕ್ಕ ಹಾಕಲಾಗಿದೆ:', 'आपके डिवाइस पर ही हिसाब लगाया:'],
     englishOnly: ['', 'ಈ ಉತ್ತರ ಸದ್ಯಕ್ಕೆ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತ್ರ ಇದೆ.', 'यह जवाब अभी सिर्फ़ अंग्रेज़ी में है।'],
     // navigation
     navTo: ['To open {t}:', '{t} ತೆರೆಯಲು:', '{t} खोलने के लिए:'],
@@ -305,6 +306,14 @@ window.MS = window.MS || {};
       const own = (q2) => MS.session.role !== 'tenant'
         ? navAnswer(q2) || screenAnswer(q2, soc) || sosAnswer(q2, soc) || auditAnswer(q2, soc) || nearAnswer(q2, soc)
         : navAnswer(q2) || sosAnswer(q2, soc);
+      // Sums go straight to the calculator, before any record search can mistake "18" for clause 18
+      const sumText = q.replace(/[?=]/g, ' ').replace(/^(what is|what's|calculate|compute|how much is)\s+/, '').trim();
+      if (MS.calc && /\d/.test(sumText) && /^[\d\s.,₹%+\-*/×÷x()^]*((of|percent|plus|minus|times|into|divided by)[\d\s.,₹%+\-*/×÷x()^]*)*$/i.test(sumText)) {
+        const expr = sumText.toLowerCase().replace(/[₹,\s]/g, '').replace(/(\d+(?:\.\d+)?)(%|percent)of/g, '($1/100)*').replace(/%/g, '/100')
+          .replace(/plus/g, '+').replace(/minus/g, '-').replace(/times|into|[x×]/g, '*').replace(/dividedby|÷/g, '/');
+        let v = NaN; try { v = MS.calc(expr); } catch (e) { /* not a sum after all */ }
+        if (isFinite(v)) return done({ html: '<p><b class="num">' + esc(sumText) + ' = ' + (Math.round(v * 100) / 100).toLocaleString('en-IN') + '</b></p><p class="how">' + esc(tr('calcHow')) + ' ' + esc(expr.replace(/\*/g, ' × ').replace(/\//g, ' ÷ ')) + '</p>', sources: [] });
+      }
       let a = own(q);   // q is the full question, with the last one prepended for a follow-up
       if (a && last.lastHtml && a.html === last.lastHtml) a = null;   // never give the same answer twice in a row
       if (a) return done(a);

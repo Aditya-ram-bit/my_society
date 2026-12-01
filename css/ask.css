@@ -36,3 +36,7 @@
 .msg .ask-hits { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
 .msg .ask-hits li { padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); line-height: 1.5; }
 .msg .ask-hits a { color: var(--brand); }
+
+/* Other matches, folded away so they are not read as the answer */
+.ask-more { margin-top: var(--s2); }
+.ask-more summary { cursor: pointer; color: var(--ink-2); font-size: var(--fs-sm); }

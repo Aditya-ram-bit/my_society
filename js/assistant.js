@@ -34,6 +34,7 @@ window.MS = window.MS || {};
   };
   MS.assistantSuggest = role => SUGGEST[role] || SUGGEST.owner;
 
+  MS.calc = (s) => calc(s);   // the same tiny parser, for assistant-plus.js
   MS.answer = function (raw) {
     const role = MS.session.role, soc = S.soc(), q = raw.toLowerCase();
     const m = S.latestMonth(soc), mo = S.month(soc, m), mName = U.monthName(m);

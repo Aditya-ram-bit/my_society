@@ -12,6 +12,7 @@ window.MS = window.MS || {};
   const L3 = { en: 0, kn: 1, hi: 2 };
   const T = {
     found: ['Here’s what I found in the records:', 'ದಾಖಲೆಗಳಲ್ಲಿ ಸಿಕ್ಕಿದ್ದು:', 'रिकॉर्ड में यह मिला:'],
+    also: ['Also related ({n})', 'ಇದಕ್ಕೆ ಸಂಬಂಧಿಸಿದ್ದು ({n})', 'इससे जुड़ा ({n})'],
     foundMany: ['I found this in {n} places:', 'ಇದು {n} ಕಡೆ ಸಿಕ್ಕಿದೆ:', 'यह {n} जगह मिला:'],
     total: ['Total of these bills', 'ಈ ಬಿಲ್‌ಗಳ ಒಟ್ಟು', 'इन बिलों का कुल'],
     sameAgain: ['That’s the same as my last answer. Here is what else the records hold:', 'ಇದು ನನ್ನ ಹಿಂದಿನ ಉತ್ತರದಂತೆಯೇ ಇದೆ. ದಾಖಲೆಗಳಲ್ಲಿ ಇನ್ನೂ ಇರುವುದು:', 'यह मेरे पिछले जवाब जैसा ही है। रिकॉर्ड में और यह है:'],
@@ -204,12 +205,15 @@ window.MS = window.MS || {};
         if (rest.length && rest[0].s >= 1.5) { top = pick(rest); note = '<p class="how">' + esc(tr(lang, 'sameAgain')) + '</p>'; }
       }
       const ctx = { qt };
-      const lead = top.length > 1 ? tr(lang, 'foundMany', { n: top.length }) : tr(lang, 'found');
-      let html = note + '<p>' + esc(lead) + '</p><ul class="ask-hits">' + top.map(h => '<li>' + h.it.show(ctx) + '</li>').join('') + '</ul>';
       // Only add up bills whose category or vendor was named; "October" or "bill" alone isn't enough
       const named = h => toks(h.it.title + ' ' + (MS.CATS[h.it.cat] || []).join(' ')).some(w => qt.has(w) && !['bill', 'invoice', 'vendor'].includes(w));
       const bills = top.filter(h => h.it.type === 'bill' && named(h));
-      if (bills.length > 1 && hasAny(' ' + query.toLowerCase() + ' ', TOTALWORDS.concat(['how much', 'कितना', 'ಎಷ್ಟು']))) {
+      const totalAsked = bills.length > 1 && hasAny(' ' + query.toLowerCase() + ' ', TOTALWORDS.concat(['how much', 'कितना', 'ಎಷ್ಟು']));
+      // Answer with the best match; anything else goes under "Also related" so it can't be misread as the answer
+      const main = totalAsked ? top : top.slice(0, 1), more = totalAsked ? [] : top.slice(1);
+      let html = note + '<p>' + esc(main.length > 1 ? tr(lang, 'foundMany', { n: main.length }) : tr(lang, 'found')) + '</p><ul class="ask-hits">' + main.map(h => '<li>' + h.it.show(ctx) + '</li>').join('') + '</ul>' +
+        (more.length ? '<details class="ask-more"><summary>' + esc(tr(lang, 'also', { n: more.length })) + '</summary><ul class="ask-hits">' + more.map(h => '<li>' + h.it.show(ctx) + '</li>').join('') + '</ul></details>' : '');
+      if (totalAsked) {
         const sum = bills.reduce((a, h) => a + h.it.amount, 0);
         html += '<p><b>' + esc(tr(lang, 'total')) + ': ' + U.inr(sum) + '</b></p><p class="how">' + esc(bills.map(h => U.inr(h.it.amount)).join(' + ') + ' = ' + U.inr(sum)) + '</p>';
       }
