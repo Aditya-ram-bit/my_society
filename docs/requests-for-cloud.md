@@ -8,7 +8,13 @@ Claude Code (front end) writes here when it needs a database change. It does not
 
 **Needed:** when the demo data is loaded (and in `demo_reset()`), also link existing auth users by phone, for example set `profiles.user_id` from `auth.users` where the phone digits match `profile_contacts.phone` and `user_id` is null, and close their pending `access_requests`.
 
-Phone sign-in was turned on in the dashboard on 1 Dec 2026 (Twilio with placeholder values, the 13 test numbers with code 123456, valid until 31 Jan 2027; `/auth/v1/settings` now shows `external.phone: true`). Nobody has signed in yet; Aditya is holding off until the demo data is loaded.
+Phone sign-in was turned on in the dashboard on 1 Dec 2026 (Twilio with placeholder values, the 13 test numbers with code 123456, valid until 31 Jan 2027; `/auth/v1/settings` now shows `external.phone: true`).
+
+**This has now happened twice** (1 Dec 2026, about 09:55 UTC), before any demo data existed:
+- `919000000009` (Kavya Menon): `auth.users` row, not linked to a profile, `access_requests` row pending.
+- `919000000002` (K. Murthy): `auth.users` row, not linked, `access_requests` row pending.
+
+When you load the data, link these two (or delete the two auth users so they sign up again), and close their two access requests. Otherwise both stay on "Your number isn't on the member list".
 
 ## 1 Dec 2026: a newly elected owner can't pick who was elected
 
