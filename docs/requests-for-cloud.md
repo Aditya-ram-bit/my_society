@@ -8,7 +8,7 @@ Claude Code (front end) writes here when it needs a database change. It does not
 
 **Needed:** when the demo data is loaded (and in `demo_reset()`), also link existing auth users by phone, for example set `profiles.user_id` from `auth.users` where the phone digits match `profile_contacts.phone` and `user_id` is null, and close their pending `access_requests`.
 
-As of 1 Dec 2026, 09:45 UTC the Phone provider is still off (`/auth/v1/settings` shows `external.phone: false`), so nobody has signed in yet.
+Phone sign-in was turned on in the dashboard on 1 Dec 2026 (Twilio with placeholder values, the 13 test numbers with code 123456, valid until 31 Jan 2027; `/auth/v1/settings` now shows `external.phone: true`). Nobody has signed in yet; Aditya is holding off until the demo data is loaded.
 
 ## 1 Dec 2026: a newly elected owner can't pick who was elected
 
