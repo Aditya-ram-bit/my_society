@@ -2,6 +2,12 @@
 
 Claude Code (front end) writes here when it needs a database change. It does not change tables, rules or actions itself. Newest first.
 
+## 1 Dec 2026: a newly elected owner can't pick who was elected
+
+`record_election` needs the `profile_id` of everyone elected, and only a newly elected person may call it. But a newly elected owner who is not yet on the committee (Kavya, Rohan) can read `memberships` only for their own flat, so the Record the election screen can't list the other owners to pick from. In the demo scenario Rohan has already recorded the election, so this doesn't block the pitch. It blocks a real society whose first newly elected member records it.
+
+**Possible fix (your call):** an action such as `election_candidates(p_society)` that returns the names, flats and profile ids of active owners to any member, with no phone numbers. Or let any member read owners' names and flats.
+
 ## 1 Dec 2026: the database has no demo data and no `demo_reset`
 
 Found when starting the front-end wiring, by reading the live project `tjmgdptsiqpuqwwncklt` (read-only queries).

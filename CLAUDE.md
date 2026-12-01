@@ -26,6 +26,10 @@ Clickable demo of MySociety (housing-society governance app) for the 2 January 2
 - The browser reads through row-level rules and writes only by calling database actions (`supabase.rpc`). Never add insert, update or delete rules to tables; add an action.
 - Only the publishable key goes in the browser (`js/config.js`). Never commit the service-role key or the database password; keep them in `.env` (git-ignored).
 - `js/store.js` stays as the offline mode, so the pitch works without internet.
+- Front-end wiring (branch `feature/supabase`): `js/config.js` (URL and publishable key), `js/vendor/` (supabase-js 2.119.1 UMD, qrcode-generator 2.0.4), `js/backend.js` (online `MS.sel` / `MS.act`; copies readable rows into `MS.db`), `js/views-backend.js` (phone sign-in and the 8 screens of spec section 8), `css/backend.css` (layout only).
+- Mode: online by default when the library and config load. `?offline=1` or More, Demo controls, switches to offline and sticks in this browser; `?online=1` switches back.
+- The Supabase CLI is not on npm for this setup; it lives at `%LOCALAPPDATA%\supabase-cli\supabase.exe`. `supabase db pull` needs Docker, so pull with `supabase migration fetch --remote`.
+- Requests for database changes go in `docs/requests-for-cloud.md`.
 - Split of work: the cloud session owns the database (schema, actions, rules, seed). Claude Code owns the front-end wiring and runs the app against the database. Ask the other side before changing their part.
 
 ## Rules from the brief
