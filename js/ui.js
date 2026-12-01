@@ -72,17 +72,10 @@ window.MS = window.MS || {};
   U.icon = (n, cls) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + (P[n] || '') + '</svg>';
 
   /* Society crest: gold double ring with the society's initials. One per society. */
-  U.crest = (soc, size, tone) => {
-    const s = size || 48, ini = esc((soc && soc.initials) || 'MS');
-    const ring = tone === 'light' ? 'var(--gold-600)' : 'var(--gold-400)';
-    const fill = tone === 'light' ? 'var(--plum-800)' : 'var(--plum-900)';
-    const ink = 'var(--gold-200)';
-    return '<svg class="crest" width="' + s + '" height="' + s + '" viewBox="0 0 64 64" role="img" aria-label="' + esc(soc ? soc.name : 'MySociety') + ' crest">' +
-      '<circle cx="32" cy="32" r="31" fill="' + fill + '"/>' +
-      '<circle cx="32" cy="32" r="28.5" fill="none" stroke="' + ring + '" stroke-width="1.6"/>' +
-      '<circle cx="32" cy="32" r="24.5" fill="none" stroke="' + ring + '" stroke-width=".7" stroke-dasharray="1.2 2.2"/>' +
-      '<text x="32" y="39.5" text-anchor="middle" font-size="' + (ini.length > 2 ? 15 : 20) + '" fill="' + ink + '" letter-spacing="1">' + ini + '</text></svg>';
-  };
+  // A society's own logo when it has uploaded one; otherwise nothing, and its name is set in the heading face
+  U.crest = (soc, size) => soc && soc.logo ? '<img class="crest" src="' + esc(soc.logo) + '" width="' + (size || 48) + '" height="' + (size || 48) + '" alt="' + esc(soc.name) + ' logo">' : '';
+  // MySociety wordmark: the name in the heading face over a ruled line, like a heading in a record book
+  U.wordmark = (tag) => '<' + (tag || 'span') + ' class="wordmark">MySociety</' + (tag || 'span') + '>';
   U.seal = () => '<svg class="seal" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="var(--ok-bg)"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="2 3"/><path d="m28 43 9 9 19-20" fill="none" stroke="var(--ok)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   U.chip = (status) => {

@@ -280,3 +280,7 @@
 .paper tr.sub td { border-top: 1.5px solid #2b2620; padding-top: 8px; }
 .paper tr.after td { color: #5a5248; }
 .paper td small { color: #6b6259; }
+
+/* Wordmark: the product name in the heading face, sitting on a ruled line */
+.wordmark { display: inline-block; font-family: var(--font-display); font-weight: 400; font-size: clamp(2.5rem, 1.8rem + 3vw, 3.5rem); line-height: 1.1; padding-bottom: 10px; border-bottom: 2px solid var(--band-mark); color: var(--band-ink); }
+.side-soc b { font-size: 1.25rem; }

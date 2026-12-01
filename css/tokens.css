@@ -2,12 +2,13 @@
    IDEA    the society's deed and ledger: a plum letterhead with a gold crest, every figure traceable to its paper
    PICTURE the plum band with the society crest; money as ruled ledger rows whose bars fill like ink
    COLOUR  stone-white / slate night ground, sage fields, slate ink, blush money card, garnet for marks of record
-   TYPE    Marcellus (inscriptional headings) + Hind / Hind Mysuru (body, covers Hindi and Kannada)
+   TYPE    Tiro (book headings, matched across English, Hindi and Kannada) + Hind / Hind Mysuru (body); files bundled in fonts/
    LAYOUT  phone: plum band, overlapping panel, ruled rows, bottom tabs. Desktop: plum sidebar + 2 columns */
 
 /* ============ DESIGN TOKENS: retune the whole look from here ============ */
 :root {
   color-scheme: light dark;
+  font-synthesis-weight: none;   /* Tiro has one weight: never fake a bold */
 
   /* --- Brand colours (KNOB): "Earthy Tones", sage, blush and slate with a garnet accent --- */
   --slate-900: #2e3839;          /* deepest slate: toasts, pressed states */
@@ -67,8 +68,8 @@
   --info-bg:  light-dark(#eef3ee, #22302a);
 
   /* --- Type (KNOB) --- */
-  --font-display: "Playfair Display", "Hind", Georgia, serif;   /* KNOB: was Marcellus; swap back here */
-  --font-body: "Plus Jakarta Sans", "Hind", "Hind Mysuru", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-display: "Tiro Devanagari Hindi", "Tiro Kannada", Georgia, serif;   /* KNOB: one book face for English, Hindi and Kannada headings */
+  --font-body: "Hind", "Hind Mysuru", "Noto Sans Kannada", "Noto Sans Devanagari", system-ui, sans-serif;
   --fs-xs: 0.8125rem;   /* 13px, smallest allowed */
   --fs-sm: 0.9375rem;   /* 15px */
   --fs-md: 1rem;        /* 16px body */

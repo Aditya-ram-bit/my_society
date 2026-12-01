@@ -14,21 +14,21 @@ window.MS = window.MS || {};
     const langs = MS.LANGS.map(l => '<button class="btn btn-ghost lang-btn" style="min-height:40px;padding:0 14px" data-act="lang" data-l="' + l.id + '" aria-pressed="' + (l.id === MS.lang) + '">' + esc(l.label) + '</button>').join('');
     let card = '';
     if (st === 0) {
-      card = '<button class="btn btn-primary" data-act="si-next">' + '<span class="dl-logo" style="width:28px;height:28px;font-size:11px;border-radius:7px">DL</span>Sign in with DigiLocker</button>' +
+      card = '<button class="btn btn-primary" data-act="si-next">' + 'Sign in with DigiLocker</button>' +
         '<div class="signin-alt"><button class="link-btn" data-act="si-alt" data-k="pan">No DigiLocker? Verify with your PAN</button><button class="link-btn" data-act="si-alt" data-k="manual">No PAN? Ask the secretary to approve you</button><button class="link-btn" data-act="si-alt" data-k="register">Registering a society? Start here</button></div>';
     } else if (st === 1) {
-      card = '<div class="steps"><i class="on"></i><i></i><i></i></div><div class="dl-head"><span class="dl-logo">DL</span><div><b>DigiLocker</b><br><small class="faint">Demo screen. Nothing is sent.</small></div></div>' +
+      card = '<div class="steps"><i class="on"></i><i></i><i></i></div><div class="dl-head"><div><b>DigiLocker</b><br><small class="faint">Demo screen. Nothing is sent.</small></div></div>' +
         '<form data-form="si-pan" class="stack"><label class="field"><span>PAN</span><input class="input" id="si-pan" name="pan" required autocomplete="off" maxlength="10" style="text-transform:uppercase;letter-spacing:.08em" placeholder="DEMOP1234D" value="' + esc(MS.si.pan) + '"><small>Demo only. Don’t enter a real PAN. Try DEMOP1234D.</small></label><p class="err-msg" id="si-err" hidden>Enter a PAN in the format ABCDE1234F.</p><button class="btn btn-primary" type="submit">Continue</button></form>';
     } else if (st === 2) {
-      card = '<div class="steps"><i class="on"></i><i class="on"></i><i></i></div><div class="dl-head"><span class="dl-logo">DL</span><div><b>Enter the code</b><br><small class="faint">Sent to the mobile linked to your DigiLocker. Demo code: 123456</small></div></div>' +
+      card = '<div class="steps"><i class="on"></i><i class="on"></i><i></i></div><div class="dl-head"><div><b>Enter the code</b><br><small class="faint">Sent to the mobile linked to your DigiLocker. Demo code: 123456</small></div></div>' +
         '<form data-form="si-otp" class="stack"><div class="otp" role="group" aria-label="One-time code">' + [0, 1, 2, 3, 4, 5].map(i => '<input class="input" inputmode="numeric" maxlength="1" aria-label="Digit ' + (i + 1) + '" data-otp="' + i + '" required>').join('') + '</div>' +
         '<label class="choice" style="align-items:flex-start"><input type="checkbox" required style="margin-top:2px"> <span style="font-size:var(--fs-sm)">Share my verified name with MySociety so it can be matched to my society’s owner register. My PAN is not stored.</span></label><button class="btn btn-primary" type="submit">Verify</button></form>';
     } else {
       const soc = S.soc('vv'), f = MS.db.me.flats[0];
       card = '<div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="match-seal">' + U.seal() + '<h2>Welcome, ' + esc(MS.db.me.name) + '</h2><p class="muted">We found you in the owner register of <b>' + esc(soc.name) + '</b>, flat <b>' + esc(f.flat) + '</b>. Matched on your verified name and the phone the society holds for this flat.</p></div><button class="btn btn-primary" data-act="si-done">Go to my flat</button>';
     }
-    return '<div class="signin enter"><div data-wake data-alpha="0.55" aria-hidden="true"></div><div class="signin-top">' + langs + '</div><div class="signin-body">' + U.crest(PRODUCT, 88) +
-      '<div><h1>MySociety</h1><p class="lede" style="margin:12px auto 0">Every rupee, decision and vote of your society, open to every owner. Don’t trust us, check the record.</p></div>' +
+    return '<div class="signin enter"><div class="signin-top">' + langs + '</div><div class="signin-body">' +
+      '<div>' + U.wordmark('h1') + '<p class="lede" style="margin:12px auto 0">Every rupee, decision and vote of your society, open to every owner. Don’t trust us, check the record.</p></div>' +
       '<div class="signin-card">' + card + '</div><p style="color:var(--band-ink-2);font-size:var(--fs-xs);max-width:40ch">Demo build with fictional data. Please don’t enter real phone numbers, Aadhaar or PAN.</p></div></div>';
   };
 
