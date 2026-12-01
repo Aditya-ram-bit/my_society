@@ -162,13 +162,14 @@ window.MS = window.MS || {};
       const done = appr.filter(a => a.decision === 'approve').length;
       const party = (p) => (h.parties || []).find(x => x.party === p);
       const sub = esc(h.from.name) + ' to ' + esc(h.to.name) + '. Started ' + esc(U.date(h.started_at)) + '.';
-      const status = {
-        awaiting_approvals: 'Every other committee member must approve by ' + esc(U.dateTime(h.deadline_at)) + '. An objection, or no answer by then, sends it to MySociety.',
-        awaiting_codes: 'The committee has approved. Now ' + esc(h.from.name) + ' and ' + esc(h.to.name) + ' each enter their own code.',
-        escalated: 'With MySociety. ' + (h.escalation_reason ? 'Reason: ' + esc(h.escalation_reason) + '. ' : '') + 'They check the election documents, then resolve or cancel it.',
-        completed: 'Complete on ' + esc(U.date(h.completed_at)) + '. ' + esc(h.to.name) + ' now holds the post, and the app’s permissions moved with it.',
-        cancelled: 'Cancelled by MySociety. Nobody’s post changed.'
-      }[h.status] || '';
+      // Only the sentence for the current state is built: the others may refer to dates that don't exist yet
+      const status = ({
+        awaiting_approvals: () => 'Every other committee member must approve by ' + esc(U.dateTime(h.deadline_at)) + '. An objection, or no answer by then, sends it to MySociety.',
+        awaiting_codes: () => 'The committee has approved. Now ' + esc(h.from.name) + ' and ' + esc(h.to.name) + ' each enter their own code.',
+        escalated: () => 'With MySociety. ' + (h.escalation_reason ? 'Reason: ' + esc(h.escalation_reason) + '. ' : '') + 'They check the election documents, then resolve or cancel it.',
+        completed: () => 'Complete on ' + esc(U.date(h.completed_at)) + '. ' + esc(h.to.name) + ' now holds the post, and the app’s permissions moved with it.',
+        cancelled: () => 'Cancelled by MySociety. Nobody’s post changed.'
+      }[h.status] || (() => ''))();
       // Step 1: approvals
       const apRow = (a) => '<li class="row" style="cursor:default"><div class="row-main"><b>' + esc(a.name) + '</b><small>' + esc(a.post || 'Committee') + '</small>' + (a.decision === 'object' && a.reason ? '<p style="margin-top:4px">“' + esc(a.reason) + '”</p>' : '') + '</div><div class="row-end">' +
         (a.decision === 'approve' ? '<span class="q-ok">Approved, ' + esc(shortDate(a.at)) + '</span>' : a.decision === 'object' ? '<span class="q-hold">Objected, ' + esc(shortDate(a.at)) + '</span>' : '<span class="muted">Waiting</span>') + '</div></li>';
