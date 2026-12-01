@@ -127,7 +127,7 @@ window.MS = window.MS || {};
     const mo = S.month(soc, m), end = m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()).padStart(2, '0');
     const paid = mo.bills.filter(b => b.status === 'approved').map(b => ({ b, d: (S.decisionsFor(b.id).filter(x => x.act === 'approve').slice(-1)[0] || {}) }));
     const rows = [{ date: m + '-05', text: t('led.collected', { n: mo.paid, t: mo.flats }), inn: mo.collected, chk: t('led.bank'), act: 'glance', k: 'collected' }];
-    if (mo.other) rows.push({ date: m + '-15', text: mo.other.label, inn: mo.other.amount, chk: t('led.bank') });
+    if (mo.other) rows.push({ date: m + '-15', text: mo.other.label, inn: mo.other.amount, chk: t('led.bank'), act: 'glance', k: 'other' });
     paid.sort((x, y) => (x.d.at || x.b.date).localeCompare(y.d.at || y.b.date)).forEach(({ b, d }) => rows.push({ date: (d.at || b.date).slice(0, 10), text: U.cat(b.cat) + ', ' + b.vendor, sub: (/meter|connection/i.test(b.inv) ? '' : 'Invoice ') + b.inv, out: b.amount, chk: d.by ? d.by.split(',')[0].split(' ').map(w => w[0]).join('').replace('.', '') : '✓', href: 'bill-' + b.id }));
     if (mo.reserve) rows.push({ date: end, text: t('led.reserve'), out: mo.reserve, chk: 'MC', act: 'glance', k: 'reserve' });
     rows.sort((x, y) => x.date.localeCompare(y.date));

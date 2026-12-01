@@ -2,8 +2,11 @@
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 80px; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 var(--fs-md)/1.55 var(--font-body); overflow-x: clip; -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 var(--fs-md)/1.6 var(--font-body); overflow-x: clip; }
+:root[data-appearance="dark"] body { -webkit-font-smoothing: antialiased; }   /* thin smoothing only for light text on dark */
 h1, h2, h3 { font-family: var(--font-display); font-weight: 400; letter-spacing: -0.01em; line-height: 1.12; margin: 0; text-wrap: balance; }
+/* The book face is kept for page titles and large figures; smaller headings use the sturdier body face so they never look thin */
+h2, h3 { font-family: var(--font-body); font-weight: 600; letter-spacing: 0; line-height: 1.25; }
 h1 { font-size: var(--fs-xl); }
 h2 { font-size: var(--fs-lg); }
 h3 { font-size: var(--fs-md); }
@@ -50,7 +53,7 @@ input, select, textarea { font-size: max(16px, var(--fs-md)); }
 }
 .side-soc { display: flex; gap: var(--s3); align-items: center; padding: var(--s2); border-radius: var(--r-md); border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; width: 100%; }
 .side-soc:hover { background: var(--side-hover); }
-.side-soc b { display: block; font-family: var(--font-display); font-weight: 400; font-size: var(--fs-md); line-height: 1.2; }
+.side-soc b { display: block; font-family: var(--font-body); font-weight: 600; font-size: var(--fs-md); line-height: 1.25; }
 .side-soc small { color: var(--gold); font-size: var(--fs-xs); }
 .side nav { margin-top: var(--s5); display: grid; gap: 2px; }
 .side-group { margin: var(--s4) 0 var(--s1) var(--s3); font-size: var(--fs-xs); color: var(--side-ink-2); }

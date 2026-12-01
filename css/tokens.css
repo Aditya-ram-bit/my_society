@@ -27,15 +27,15 @@
   --gold-600: var(--garnet); --gold-400: var(--blush-400); --gold-200: var(--blush-200);
 
   /* --- Semantic colours, light / dark (KNOB) --- */
-  --bg:       light-dark(#f6f5f2, #141a1b);   /* near-white stone, not cream */
-  --surface:  light-dark(#ffffff, #1c2324);
-  --surface-2:light-dark(#eeece7, #242c2d);
-  --ink:      light-dark(#212728, #eceeeb);
-  --ink-2:    light-dark(#445052, #b8c2bb);
-  --ink-3:    light-dark(#5c686a, #8f9b94);
-  --rule:     light-dark(#e9e7e0, #2e3738);
-  --rule-2:   light-dark(#dedbd2, #3a4546);
-  --brand:    light-dark(#445052, #b0c4b1);   /* text in the brand colour reads as ink-2: four text colours plus status */
+  --bg:       light-dark(#e8ece6, #141a1b);   /* soft sage-grey: less glare than white, not cream (KNOB) */
+  --surface:  light-dark(#f7f8f4, #1c2324);   /* cards are a soft white, never pure #fff */
+  --surface-2:light-dark(#e1e6df, #242c2d);
+  --ink:      light-dark(#1f2729, #eceeeb);
+  --ink-2:    light-dark(#3b4749, #b8c2bb);   /* darker than before so small text stays easy to read */
+  --ink-3:    light-dark(#525e5b, #8f9b94);
+  --rule:     light-dark(#d9e0d8, #2e3738);
+  --rule-2:   light-dark(#c9d2c8, #3a4546);
+  --brand:    light-dark(#3b4749, #b0c4b1);   /* text in the brand colour reads as ink-2: four text colours plus status */
   --brand-ink:light-dark(#ffffff, #172022);
   --brand-fill: light-dark(var(--slate-800), #b0c4b1);
   --gold:     light-dark(var(--garnet), #edafb8);   /* accent text */
@@ -45,12 +45,12 @@
   --band-ink: light-dark(#212728, #eceeeb);
   --band-ink-2: light-dark(#445052, #b8c2bb);
   --band-mark: light-dark(var(--garnet), #edafb8);
-  --side-bg:  light-dark(#eef1ec, #182120);
+  --side-bg:  light-dark(#e1e7e0, #182120);
   --side-ink: light-dark(#212728, #eceeeb);
   --side-ink-2: light-dark(#445052, #b8c2bb);
   --side-hover: light-dark(#21272810, #ffffff0d);
-  --side-current: light-dark(#ffffff, #ffffff14);
-  --hero-bg:  light-dark(var(--blush-200), #3a2a2e);
+  --side-current: light-dark(#f7f8f4, #ffffff14);
+  --hero-bg:  light-dark(#f2dfd6, #3a2a2e);   /* deeper blush, less glare */
   --hero-bg-2:light-dark(#fbede7, #2f2326);
   --hero-ink: light-dark(#212728, #eceeeb);
   --hero-ink-2: light-dark(#445052, #c9bcbf);
@@ -65,7 +65,7 @@
   --bad:      light-dark(#b3261e, #f08f80);
   --bad-bg:   light-dark(#fdeceb, #34171a);
   --bad-strip:light-dark(#d9534f, #8f2a26);
-  --info-bg:  light-dark(#eef3ee, #22302a);
+  --info-bg:  light-dark(#e2eae2, #22302a);
 
   /* --- Type (KNOB) --- */
   --font-display: "Tiro Devanagari Hindi", "Tiro Kannada", Georgia, serif;   /* KNOB: one book face for English, Hindi and Kannada headings */
