@@ -256,4 +256,10 @@ window.MS = window.MS || {};
   B.bootError = null;
   B.ready = loadContext().catch(e => { B.bootError = msg(e); note('start', e); });
   sb.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') { B.ctx = null; MS.session.signedIn = false; } });
+  // Another person may have changed things meanwhile (a handover completing on another phone moves a post).
+  // When this tab comes back into view, re-read who I am and the records, at most every 20 seconds.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !B.ctx || Date.now() - (B.loadedAt || 0) < 20000) return;
+    B.refresh().then(() => { if (MS.render) MS.render({ shell: true }); }, (e) => note('refresh on focus', e));
+  });
 })();
