@@ -7,7 +7,7 @@ MS.seed = function () {
   const U = (src, alt, name, user, caption) => ({ src: 'img/' + src + '.jpg', alt, caption: caption || '', credit: { name, url: 'https://unsplash.com/@' + user } });
   const KH = [U('kh-cover', 'Apartment building among green trees', 'extrastu', 'extrastu'), U('kh-tower', 'Residential tower in morning fog', 'Rohit Bhusan', 'rohitbhusan'), U('kh-balconies', 'Balconies with plants', 'Nguyen Minh', 'ngminh8895')];
   return {
-    version: 9,
+    version: 10,
 
     // National helplines, free from any phone in India. Shown on every society's emergency panel.
     helplines: [
@@ -73,51 +73,42 @@ MS.seed = function () {
     // Paid flats per month: collected = paid flats x average flat maintenance
     months: {
       vv: [
-        { m: '2026-05', paid: 438, bills: 1286400, reserve: 100000 },
-        { m: '2026-06', paid: 428, bills: 1312800, reserve: 100000 },
-        { m: '2026-07', paid: 442, bills: 1298600, reserve: 100000 },
-        { m: '2026-08', paid: 431, bills: 1345200, reserve: 100000 },
-        { m: '2026-09', paid: 440, bills: 1552900, reserve: 100000 },
+        { m: '2026-05', paid: 438, bills: 1286417, reserve: 100000 },
+        { m: '2026-06', paid: 428, bills: 1312893, reserve: 100000 },
+        { m: '2026-07', paid: 442, bills: 1298642, reserve: 100000 },
+        { m: '2026-08', paid: 431, bills: 1345218, reserve: 100000 },
+        { m: '2026-09', paid: 440, bills: 1552906, reserve: 100000 },
         { m: '2026-10', paid: 433, bills: null, reserve: 100000 }
       ],
       kh: [
-        { m: '2026-08', paid: 172, bills: 541000, reserve: 50000 },
-        { m: '2026-09', paid: 175, bills: 552300, reserve: 50000 },
+        { m: '2026-08', paid: 172, bills: 541036, reserve: 50000 },
+        { m: '2026-09', paid: 175, bills: 552318, reserve: 50000 },
         { m: '2026-10', paid: 171, bills: null, reserve: 50000 }
       ]
     },
-    otherIncome: { vv: { '2026-10': { label: 'Stall rentals', amount: 18000 } } },
+    otherIncome: { vv: { '2026-10': { label: 'Stall rentals', amount: 18450 } } },
 
     bills: [
-      // ---- Vanivillas, October 2026, approved
-      { id: 'hk-oct', soc: 'vv', m: '2026-10', cat: 'housekeeping', vendor: 'Swachh Facility Services', inv: 'SFS/26-27/0712', date: '2026-11-03', amount: 240000, status: 'approved', hist: [240000, 238000, 221000], lines: [['Housekeeping staff, 16 people, October', 16, 15000]] },
-      { id: 'el-oct', soc: 'vv', m: '2026-10', cat: 'electricity', vendor: 'BESCOM', inv: 'Common meter 7781 (demo)', date: '2026-11-04', amount: 218400, status: 'approved', hist: [231200, 226500, 205300], lines: [['Common areas, lifts and pumps, 27,300 units', 27300, 8]] },
-      { id: 'wb-oct', soc: 'vv', m: '2026-10', cat: 'water', vendor: 'BWSSB', inv: 'Connection 55-0912 (demo)', date: '2026-11-04', amount: 46500, status: 'approved', hist: [44800, 45900, 41000], lines: [['Water supply, October', 1, 46500]] },
-      { id: 'wt-oct', soc: 'vv', m: '2026-10', cat: 'water', vendor: 'Kaveri Water Tankers', inv: 'KWT-1031', date: '2026-11-02', amount: 80000, status: 'approved', hist: [96000, 88000, 72000], lines: [['Tanker loads, 12,000 litres each', 16, 5000]] },
-      { id: 'stp-oct', soc: 'vv', m: '2026-10', cat: 'stp', vendor: 'Aqua Clean STP Operators', inv: 'ACS/1026', date: '2026-11-03', amount: 96000, status: 'approved', hist: [96000, 96000, 88000], lines: [['STP operation and lab tests, October', 1, 96000]] },
-      { id: 'sal-oct', soc: 'vv', m: '2026-10', cat: 'salaries', vendor: 'Society payroll, 9 staff', inv: 'PAY-2026-10', date: '2026-11-01', amount: 142000, status: 'approved', hist: [142000, 142000, 131000], lines: [['Manager, accountant, electricians, plumber, supervisors', 9, 15778]] },
-      { id: 'aud-oct', soc: 'vv', m: '2026-10', cat: 'audit', vendor: 'Rao and Iyer, Chartered Accountants', inv: 'RI/26/311', date: '2026-11-05', amount: 22500, status: 'approved', hist: [22500, 22500, 20000], lines: [['Accounts entry and monthly audit visits', 1, 22500]] },
-      { id: 'adm-oct', soc: 'vv', m: '2026-10', cat: 'admin', vendor: 'Office expenses', inv: 'PETTY-10', date: '2026-11-06', amount: 18600, status: 'approved', hist: [16900, 17400, 15800], lines: [['Stationery, internet, courier', 1, 18600]] },
-      // ---- Vanivillas, October 2026, in the treasurer's queue
-      { id: 'sec-oct', soc: 'vv', m: '2026-10', cat: 'security', vendor: 'Nandi Shield Security', inv: 'NSS/1026', date: '2026-11-10', amount: 190000, status: 'pending', hist: [190000, 188000, 172000],
-        lines: [['Guard shifts, October, 10 posts', 300, 633.33]],
-        flag: { kind: 'attendance', title: 'Billed shifts do not match attendance', detail: 'The bill charges 300 guard shifts. The gate attendance register shows 292 shifts for October. The difference is ₹5,067.', expected: 184933, rule: 'Bills for people are checked against daily attendance before sign-off.', hl: 0 } },
-      { id: 'pc-oct', soc: 'vv', m: '2026-10', cat: 'pest', vendor: 'Kavach Pest Control', inv: 'KPC/2611', date: '2026-11-18', amount: 36000, status: 'pending', hist: [18000, 18000, 17400],
-        lines: [['Pest control visits, October (daily)', 31, 1161.29]],
-        flag: { kind: 'jump', title: 'Double the usual amount', detail: 'This bill is 2.0 times the 3-month average. Visits changed from twice a week to daily. The contract says twice a week, and no committee approval for the change was found.', expected: 18000, rule: 'A bill is flagged when it is more than 1.3 times its 3-month average.', hl: 0, doc: 'd-pest' } },
-      { id: 'pl-oct', soc: 'vv', m: '2026-10', cat: 'plumbing', vendor: 'Jalamitra Plumbing Works', inv: 'JPW/045', date: '2026-11-14', amount: 260000, status: 'pending', hist: [0, 66667, 0],
-        lines: [['Wing D riser pipe replacement, job card JC-0817', 1, 260000]],
-        flag: { kind: 'advance', title: 'Advance not deducted', detail: 'An advance of ₹2,00,000 was paid for this job on 12 September (payment P-0912). The final bill charges the full ₹2,60,000. Expected payable: ₹60,000.', expected: 60000, rule: 'Final bills are matched against advances paid to the same vendor.', hl: 0 } },
-      { id: 'lf-oct', soc: 'vv', m: '2026-10', cat: 'lift', vendor: 'Vertex Elevator Care', inv: 'VEC/AMC/10', date: '2026-11-08', amount: 58000, status: 'pending', hist: [58000, 58000, 54000], lines: [['Lift maintenance contract, 10 lifts, October', 10, 5800]] },
-      { id: 'gd-oct', soc: 'vv', m: '2026-10', cat: 'garden', vendor: 'Hasiru Landscapes', inv: 'HL-2210', date: '2026-11-09', amount: 32000, status: 'pending', hist: [30000, 31000, 28000], lines: [['Garden upkeep and seasonal plants', 1, 32000]] },
-      // ---- an older bill, to show a hold that was later released (reversal, never an edit)
-      { id: 'dg-sep', soc: 'vv', m: '2026-09', cat: 'electricity', vendor: 'Sai Fuels', inv: 'SF/0930', date: '2026-10-08', amount: 88200, status: 'approved', hist: [41000, 46000, 39000], lines: [['Diesel for generator, 980 litres', 980, 90]] },
-      // ---- Kadamba Heights
-      { id: 'kh-hk', soc: 'kh', m: '2026-10', cat: 'housekeeping', vendor: 'Neat and Clean Services', inv: 'NCS-88', date: '2026-11-04', amount: 110000, status: 'approved', hist: [110000, 108000, 99000], lines: [['Housekeeping, October', 1, 110000]] },
-      { id: 'kh-sec', soc: 'kh', m: '2026-10', cat: 'security', vendor: 'Golconda Guards', inv: 'GG/10', date: '2026-11-05', amount: 120000, status: 'approved', hist: [120000, 120000, 112000], lines: [['Guard shifts, October', 186, 645.16]] },
-      { id: 'kh-el', soc: 'kh', m: '2026-10', cat: 'electricity', vendor: 'TGSPDCL', inv: 'Common meter (demo)', date: '2026-11-06', amount: 95000, status: 'approved', hist: [99000, 97000, 90000], lines: [['Common areas, October', 1, 95000]] },
-      { id: 'kh-ws', soc: 'kh', m: '2026-10', cat: 'water', vendor: 'HMWSSB', inv: 'Connection (demo)', date: '2026-11-06', amount: 61000, status: 'pending', hist: [42000, 44000, 40000], lines: [['Water supply, October', 1, 61000]],
-        flag: { kind: 'jump', title: 'Higher than usual', detail: 'This bill is 1.4 times the 3-month average.', expected: 44000, rule: 'A bill is flagged when it is more than 1.3 times its 3-month average.', hl: 0 } }
+      // Bills carry pre-tax lines plus tax: { gst %, tds { sec, rate } }. `amount` is the invoice total with GST.
+      // Tax rates are illustrative for this fictional demo; a real society confirms them with its accountant.
+      { id: "hk-oct", soc: "vv", m: "2026-10", cat: "housekeeping", vendor: "Swachh Facility Services", inv: "SFS/26-27/0712", date: "2026-11-03", amount: 235736, status: "approved", hist: [235736, 233918, 217604], lines: [["Housekeeping staff, 16 people, October", 16, 12486]], tax: {"gst": 18, "tds": {"sec": "194C", "rate": 2}} },
+      { id: "el-oct", soc: "vv", m: "2026-10", cat: "electricity", vendor: "BESCOM", inv: "Common meter 7781 (demo)", date: "2026-11-04", amount: 220580, status: "approved", hist: [228914, 224377, 203116], lines: [["Energy charges, 27,312 units", 27312, 7.95], ["Fixed charges, 85 kW", 1, 3450]], tax: {"gst": 0, "tds": null} },
+      { id: "wb-oct", soc: "vv", m: "2026-10", cat: "water", vendor: "BWSSB", inv: "Connection 55-0912 (demo)", date: "2026-11-04", amount: 43091, status: "approved", hist: [44812, 45907, 40986], lines: [["Water charges, 1,512 kL", 1512, 28.4], ["Meter rent", 1, 150]], tax: {"gst": 0, "tds": null} },
+      { id: "wt-oct", soc: "vv", m: "2026-10", cat: "water", vendor: "Kaveri Water Tankers", inv: "KWT-1031", date: "2026-11-02", amount: 80750, status: "approved", hist: [95000, 87400, 71250], lines: [["Tanker loads, 12,000 litres each", 17, 4750]], tax: {"gst": 0, "tds": null} },
+      { id: "stp-oct", soc: "vv", m: "2026-10", cat: "stp", vendor: "Aqua Clean STP Operators", inv: "ACS/1026", date: "2026-11-03", amount: 96760, status: "approved", hist: [96760, 96760, 88146], lines: [["STP operation, October", 1, 74500], ["Lab tests, 4 samples", 4, 1875]], tax: {"gst": 18, "tds": {"sec": "194C", "rate": 2}} },
+      { id: "sal-oct", soc: "vv", m: "2026-10", cat: "salaries", vendor: "Society payroll, 9 staff", inv: "PAY-2026-10", date: "2026-11-01", amount: 145052, status: "approved", hist: [145052, 144309, 133871], lines: [["Salaries: manager, accountant, electricians, plumber, supervisors", 1, 138640], ["Employer PF and ESI", 1, 6412]], tax: {"gst": 0, "tds": null} },
+      { id: "aud-oct", soc: "vv", m: "2026-10", cat: "audit", vendor: "Rao and Iyer, Chartered Accountants", inv: "RI/26/311", date: "2026-11-05", amount: 23010, status: "approved", hist: [23010, 23010, 20532], lines: [["Accounts entry and monthly audit visits", 1, 19500]], tax: {"gst": 18, "tds": {"sec": "194J", "rate": 10}} },
+      { id: "adm-oct", soc: "vv", m: "2026-10", cat: "admin", vendor: "Office expenses", inv: "PETTY-10", date: "2026-11-06", amount: 17748, status: "approved", hist: [16912, 17388, 15764], lines: [["Cleaning supplies", 1, 13407], ["Stationery", 1, 2316], ["Internet, October", 1, 1179], ["Courier and printing", 1, 846]], tax: {"gst": 0, "tds": null} },
+      { id: "sec-oct", soc: "vv", m: "2026-10", cat: "security", vendor: "Nandi Shield Security", inv: "NSS/1026", date: "2026-11-10", amount: 189921, status: "pending", hist: [189743, 187652, 171986], lines: [["Guard shifts, October, 10 posts", 300, 536.5]], tax: {"gst": 18, "tds": {"sec": "194C", "rate": 2}}, flag: {"kind": "attendance", "title": "Billed shifts do not match attendance", "detail": "The bill charges 300 guard shifts. The gate attendance register shows 292 shifts for October. The difference, with GST, is ₹5,065.", "expected": 184856, "register": 292, "rule": "Bills for people are checked against daily attendance before sign-off.", "hl": 0} },
+      { id: "pc-oct", soc: "vv", m: "2026-10", cat: "pest", vendor: "Kavach Pest Control", inv: "KPC/2611", date: "2026-11-18", amount: 36031, status: "pending", hist: [18061, 18061, 17452], lines: [["Pest control visits, October (daily)", 31, 985]], tax: {"gst": 18, "tds": {"sec": "194C", "rate": 2}}, flag: {"kind": "jump", "title": "Double the usual amount", "detail": "This bill is 2.0 times the 3-month average. Visits changed from twice a week to daily. The contract says twice a week, and no committee approval for the change was found.", "expected": 18061, "rule": "A bill is flagged when it is more than 1.3 times its 3-month average.", "hl": 0, "doc": "d-pest"} },
+      { id: "pl-oct", soc: "vv", m: "2026-10", cat: "plumbing", vendor: "Jalamitra Plumbing Works", inv: "JPW/045", date: "2026-11-14", amount: 257570, status: "pending", hist: [0, 66667, 0], lines: [["Wing D riser: CPVC pipes and fittings, job card JC-0817", 1, 112480], ["Labour, 4 plumbers for 14 days", 56, 1450], ["Scaffolding hire", 1, 24600]], tax: {"gst": 18, "tds": {"sec": "194C", "rate": 2}}, flag: {"kind": "advance", "title": "Advance not deducted", "detail": "An advance of ₹2,00,000 was paid for this job on 12 September (payment P-0912). The final bill charges the full ₹2,57,570. Expected payable: ₹57,570.", "expected": 57570, "advance": 200000, "rule": "Final bills are matched against advances paid to the same vendor.", "hl": 0} },
+      { id: "lf-oct", soc: "vv", m: "2026-10", cat: "lift", vendor: "Vertex Elevator Care", inv: "VEC/AMC/10", date: "2026-11-08", amount: 57997, status: "pending", hist: [57997, 57997, 54044], lines: [["Lift maintenance contract, 10 lifts, October", 10, 4915]], tax: {"gst": 18, "tds": {"sec": "194C", "rate": 2}} },
+      { id: "gd-oct", soc: "vv", m: "2026-10", cat: "garden", vendor: "Hasiru Landscapes", inv: "HL-2210", date: "2026-11-09", amount: 31954, status: "pending", hist: [29870, 30914, 27706], lines: [["Garden upkeep, October", 1, 22400], ["Seasonal plants, 120 pots", 120, 39]], tax: {"gst": 18, "tds": {"sec": "194C", "rate": 2}} },
+      { id: "dg-sep", soc: "vv", m: "2026-09", cat: "electricity", vendor: "Sai Fuels", inv: "SF/0930", date: "2026-10-08", amount: 87828, status: "approved", hist: [41120, 45873, 38914], lines: [["Diesel for generator, 980 litres", 980, 89.62]], tax: {"gst": 0, "tds": null} },
+      { id: "kh-hk", soc: "kh", m: "2026-10", cat: "housekeeping", vendor: "Neat and Clean Services", inv: "NCS-88", date: "2026-11-04", amount: 109575, status: "approved", hist: [109575, 107712, 98806], lines: [["Housekeeping, October", 1, 92860]], tax: {"gst": 18, "tds": {"sec": "194C", "rate": 2}} },
+      { id: "kh-sec", soc: "kh", m: "2026-10", cat: "security", vendor: "Golconda Guards", inv: "GG/10", date: "2026-11-05", amount: 120385, status: "approved", hist: [120385, 120385, 111927], lines: [["Guard shifts, October", 186, 548.5]], tax: {"gst": 18, "tds": {"sec": "194C", "rate": 2}} },
+      { id: "kh-el", soc: "kh", m: "2026-10", cat: "electricity", vendor: "TGSPDCL", inv: "Common meter (demo)", date: "2026-11-06", amount: 95009, status: "approved", hist: [98712, 96941, 90180], lines: [["Energy charges, 11,940 units", 11940, 7.85], ["Fixed charges", 1, 1280]], tax: {"gst": 0, "tds": null} },
+      { id: "kh-ws", soc: "kh", m: "2026-10", cat: "water", vendor: "HMWSSB", inv: "Connection (demo)", date: "2026-11-06", amount: 60238, status: "pending", hist: [42118, 43914, 40206], lines: [["Water charges, 2,146 kL", 2146, 28], ["Meter rent", 1, 150]], tax: {"gst": 0, "tds": null}, flag: {"kind": "jump", "title": "Higher than usual", "detail": "This bill is 1.4 times the 3-month average.", "expected": 43914, "rule": "A bill is flagged when it is more than 1.3 times its 3-month average.", "hl": 0} }
     ],
 
     // Append-only decision log. A change of mind is a new entry, never an edit.
@@ -212,8 +203,8 @@ MS.seed = function () {
       { id: 'd-audit', soc: 'vv', scope: 'society', type: 'Accounts', title: 'Audited accounts, 2025-26', date: '2026-08-30', pages: 31, body: ['Sample text for the demo.', 'Income from maintenance: ₹1.74 crore. Other income: ₹2.1 lakh.', 'Expenditure: ₹1.61 crore. Transfer to sinking fund: ₹12 lakh.', 'Sinking fund balance at 31 March 2026: ₹42.6 lakh.',
           'Expenditure by head: housekeeping ₹28.4 lakh, electricity ₹27.1 lakh, security ₹22.3 lakh, staff salaries ₹16.8 lakh, water ₹14.9 lakh, repairs and plumbing ₹13.5 lakh, sewage treatment ₹11.2 lakh, other ₹9.5 lakh, lift maintenance ₹6.8 lakh, garden ₹3.6 lakh, audit ₹2.7 lakh, office ₹2.1 lakh, pest control ₹2.1 lakh.'],
         // The same figures as data, so the assistant can show its working (js/assistant-plus.js). Keep in step with `body`.
-        figures: { fy: '2025-26', closes: '2026-03-31', maint: 17400000, other: 210000, exp: 16100000, sink: 1200000, sinkClose: 4260000,
-          heads: [['housekeeping', 2840000], ['electricity', 2710000], ['security', 2230000], ['salaries', 1680000], ['water', 1490000], ['plumbing', 1350000], ['stp', 1120000], ['other', 950000], ['lift', 680000], ['garden', 360000], ['audit', 270000], ['admin', 210000], ['pest', 210000]] } },
+        figures: { fy: '2025-26', closes: '2026-03-31', maint: 17412640, other: 210450, exp: 16107315, sink: 1200000, sinkClose: 4263118,
+          heads: [['housekeeping', 2841206], ['electricity', 2709884], ['security', 2231519], ['salaries', 1679940], ['water', 1492377], ['plumbing', 1348716], ['stp', 1121604], ['other', 949812], ['lift', 680349], ['garden', 359268], ['audit', 270000], ['admin', 211563], ['pest', 211077]] } },
       { id: 'd-agm', soc: 'vv', scope: 'society', type: 'Minutes', title: 'Minutes of the AGM, 27 September 2026', date: '2026-09-29', pages: 6, body: ['Sample text for the demo.', 'Present: 118 flats in person, 61 online. Quorum confirmed by the secretary.', 'Item 2. Cauvery reimbursement plan: in favour 251 flats, against 64, abstained 20. Carried (advisory count alongside the show of hands).', 'Item 3. Budget for 2026-27 approved with maintenance unchanged at ₹3.75 per sq ft.'] },
       { id: 'd-mc-nov', soc: 'vv', scope: 'society', type: 'Minutes', title: 'Minutes of the managing committee, 8 November 2026', date: '2026-11-10', pages: 3, body: ['Sample text for the demo.', 'Item 1. October bills reviewed. The treasurer asked for attendance checks on all people-related bills before sign-off.', 'Item 2. Three quotations for the Wing B CCTV were compared. The committee recommends Netra Secure at ₹4,85,000 for its 3-year warranty that includes the recorder. To be put to owners at a special general body meeting.', 'Item 3. STP licence renewal to be filed by 15 December.'] },
       { id: 'd-stp', soc: 'vv', scope: 'society', type: 'Licence', title: 'STP consent to operate', date: '2025-01-16', pages: 2, expires: '2027-01-15', body: ['Sample text for the demo.', 'Consent to operate the sewage treatment plant of 300 KLD capacity.', 'Valid until 15 January 2027.'] },

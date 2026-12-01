@@ -105,7 +105,7 @@
 /* scanned bill: a sheet of paper */
 .paper { position: relative; margin: var(--s4) var(--s5) var(--s5); padding: var(--s5); background: #fffdf8; color: #2b2620; border-radius: 4px; box-shadow: 0 1px 2px #0000001f, 0 18px 30px -22px #0000006b; transform: rotate(-.6deg); font-size: 0.875rem; line-height: 1.45; }
 .paper h4 { margin: 0; font-size: 1.125rem; letter-spacing: .02em; }
-.paper .ph { display: flex; justify-content: space-between; gap: var(--s3); border-bottom: 1.5px solid #2b2620; padding-bottom: var(--s2); margin-bottom: var(--s3); flex-wrap: wrap; }
+.paper .paper-h { display: flex; justify-content: space-between; gap: var(--s3); border-bottom: 1.5px solid #2b2620; padding-bottom: var(--s2); margin-bottom: var(--s3); flex-wrap: wrap; }
 .paper table { width: 100%; border-collapse: collapse; }
 .paper td { padding: 5px 0; border-bottom: 1px dotted #b9ab98; vertical-align: top; }
 .paper td.r { text-align: right; white-space: nowrap; padding-left: 8px; }
@@ -275,3 +275,8 @@
 .band.has-photo, .band.has-photo h1 { color: #ffffff; }
 .band.has-photo p, .band.has-photo .credit.on-band { color: #ffffffcc; }
 .band.has-photo .chip { background: #ffffff1f; color: var(--blush-200); }
+
+/* Tax rows on a bill's paper copy */
+.paper tr.sub td { border-top: 1.5px solid #2b2620; padding-top: 8px; }
+.paper tr.after td { color: #5a5248; }
+.paper td small { color: #6b6259; }

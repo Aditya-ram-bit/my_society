@@ -3,6 +3,28 @@
 window.MS = window.MS || {};
 (function () {
   const U = MS.ui, S = MS.sel, esc = U.esc, I = U.icon;
+
+  // Tax block for a bill's paper copy: taxable value, GST split, round off, total, then TDS the society keeps back.
+  MS.taxRows = (b) => {
+    const t = b.tax || {}, gst = t.gst || 0, taxable = b.lines.reduce((a, l) => a + l[1] * l[2], 0);
+    let rows = '';
+    if (gst) {
+      const half = Math.round(taxable * gst / 2) / 100, exact = taxable + half * 2, round = b.amount - exact;
+      rows += '<tr class="sub"><td>Taxable value</td><td class="r">' + U.paise(taxable) + '</td></tr>' +
+        '<tr><td>CGST ' + gst / 2 + '%</td><td class="r">' + U.paise(half) + '</td></tr><tr><td>SGST ' + gst / 2 + '%</td><td class="r">' + U.paise(half) + '</td></tr>' +
+        (Math.abs(round) >= 0.005 ? '<tr><td>Round off</td><td class="r">' + (round < 0 ? '−' : '') + U.paise(Math.abs(round)) + '</td></tr>' : '');
+    } else if (Math.abs(b.amount - taxable) >= 0.005) {
+      rows += '<tr><td>Round off</td><td class="r">' + U.paise(b.amount - taxable) + '</td></tr>';
+    }
+    rows += '<tr class="tot"><td>Invoice total</td><td class="r">' + U.inr(b.amount) + '</td></tr>';
+    if (t.tds) {
+      const tds = Math.round(taxable * t.tds.rate / 100);
+      rows += '<tr class="after"><td>Less TDS, section ' + t.tds.sec + ' at ' + t.tds.rate + '% of taxable value<br><small>Deposited with the government by the society</small></td><td class="r">−' + U.inr(tds) + '</td></tr>' +
+        '<tr class="after tot"><td>Paid to vendor</td><td class="r">' + U.inr(b.amount - tds) + '</td></tr>';
+    }
+    return rows;
+  };
+  MS.fakeGstin = (name) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'DEMO' + String(1000 + h % 9000) + 'X1Z' + 'ABCDEFGHJK'[h % 10]; };   // visibly fake: it contains DEMO
   const R = MS.routes = MS.routes || {};
   const role = () => MS.session.role;
 
@@ -79,10 +101,13 @@ window.MS = window.MS || {};
       const soc = S.soc(b.soc), isT = role() === 'treasurer', hist = S.decisionsFor(b.id);
       const backTo = ['treasurer', 'chair', 'office'].includes(role()) ? 'bills' : 'money';
       let cmp = '';
+      const gst = (b.tax && b.tax.gst) || 0, withGst = (n) => Math.round(n * (1 + gst / 100));
       if (b.flag && b.flag.kind === 'advance') {
-        cmp = '<div class="compare"><div class="cmp-row"><span>Quoted in August</span><span class="muted">MC approval, job JC-0817</span><span class="num">' + U.inr(260000) + '</span></div><div class="cmp-row"><span>Advance paid</span><span class="muted">12 Sep, payment P-0912</span><span class="num">−' + U.inr(200000) + '</span></div><div class="cmp-row this"><span>This bill asks for</span><span style="color:var(--bad)">Full amount, no deduction</span><span class="num" style="color:var(--bad)">' + U.inr(b.amount) + '</span></div><div class="cmp-row this"><span>Expected payable</span><span></span><span class="num" style="color:var(--ok)">' + U.inr(b.flag.expected) + '</span></div></div>';
+        const adv = b.flag.advance || 0;
+        cmp = '<div class="compare"><div class="cmp-row"><span>Quoted in August</span><span class="muted">MC approval, job JC-0817</span><span class="num">' + U.inr(b.amount) + '</span></div><div class="cmp-row"><span>Advance paid</span><span class="muted">12 Sep, payment P-0912</span><span class="num">−' + U.inr(adv) + '</span></div><div class="cmp-row this"><span>This bill asks for</span><span style="color:var(--bad)">Full amount, no deduction</span><span class="num" style="color:var(--bad)">' + U.inr(b.amount) + '</span></div><div class="cmp-row this"><span>Expected payable</span><span></span><span class="num" style="color:var(--ok)">' + U.inr(b.flag.expected) + '</span></div></div>';
       } else if (b.flag && b.flag.kind === 'attendance') {
-        cmp = '<div class="compare"><div class="cmp-row"><span>Shifts billed</span>' + U.meter(100, 'bad') + '<span class="num">300</span></div><div class="cmp-row"><span>Attendance register</span>' + U.meter(292 / 300 * 100) + '<span class="num">292</span></div><div class="cmp-row this"><span>Difference</span><span class="muted">8 shifts × ₹633.33</span><span class="num" style="color:var(--bad)">' + U.inr(b.amount - b.flag.expected) + '</span></div><div class="cmp-row this"><span>Expected payable</span><span></span><span class="num" style="color:var(--ok)">' + U.inr(b.flag.expected) + '</span></div></div>';
+        const l = b.lines[0], billed = l[1], reg = b.flag.register || billed, rate = l[2];
+        cmp = '<div class="compare"><div class="cmp-row"><span>Shifts billed</span>' + U.meter(100, 'bad') + '<span class="num">' + billed + '</span></div><div class="cmp-row"><span>Attendance register</span>' + U.meter(reg / billed * 100) + '<span class="num">' + reg + '</span></div><div class="cmp-row this"><span>Difference</span><span class="muted">' + (billed - reg) + ' shifts × ₹' + rate.toLocaleString('en-IN', { minimumFractionDigits: 2 }) + (gst ? ', plus GST' : '') + '</span><span class="num" style="color:var(--bad)">' + U.inr(b.amount - b.flag.expected) + '</span></div><div class="cmp-row this"><span>Expected payable</span><span></span><span class="num" style="color:var(--ok)">' + U.inr(b.flag.expected) + '</span></div></div>';
       } else if (!b.hist || !b.hist[1]) {
         cmp = '<div class="compare"><p class="muted">No earlier bills in this category to compare with. The treasurer checks it against the quotation or contract.</p></div>';
       } else {
@@ -90,8 +115,8 @@ window.MS = window.MS || {};
         const mx = Math.max.apply(null, rows.map(x => x[1]).concat([1]));
         cmp = '<div class="compare">' + rows.map((x, i) => '<div class="cmp-row' + (i === 0 ? ' this' : '') + '"><span>' + x[0] + '</span>' + U.meter(x[1] / mx * 100, x[2]) + '<span class="num">' + U.inr(x[1]) + '</span></div>').join('') + '<p class="faint">' + (b.hist[1] ? 'This bill is ' + (b.amount / b.hist[1]).toFixed(1) + ' times the 3-month average.' : '') + '</p></div>';
       }
-      const paper = '<div class="paper" aria-label="Scanned bill"><div class="ph"><div><h4>' + esc(b.vendor) + '</h4><small>Invoice ' + esc(b.inv) + '</small></div><div style="text-align:right"><small>Date ' + esc(U.date(b.date)) + '</small><br><small>To: ' + esc(soc.name) + ' Owners’ Association</small></div></div>' +
-        '<table>' + b.lines.map((l, i) => '<tr' + (b.flag && b.flag.hl === i ? ' class="hl"' : '') + '><td>' + esc(l[0]) + (l[1] > 1 ? '<br><small>' + l[1].toLocaleString('en-IN') + ' × ₹' + l[2].toLocaleString('en-IN', { maximumFractionDigits: 2 }) + '</small>' : '') + '</td><td class="r">' + U.inr(l[1] * l[2]) + '</td></tr>').join('') + '<tr class="tot"><td>Total due</td><td class="r">' + U.inr(b.amount) + '</td></tr></table><span class="stamp">Received ' + esc(U.date(b.date, { day: 'numeric', month: 'short' })) + '</span></div>';
+      const paper = '<div class="paper" aria-label="Scanned bill"><div class="paper-h"><div><h4>' + esc(b.vendor) + '</h4><small>' + (gst ? 'Tax invoice ' : 'Invoice ') + esc(b.inv) + (gst ? '<br>GSTIN 29' + MS.fakeGstin(b.vendor) : '') + '</small></div><div style="text-align:right"><small>Date ' + esc(U.date(b.date)) + '</small><br><small>To: ' + esc(soc.name) + ' Owners’ Association</small></div></div>' +
+        '<table>' + b.lines.map((l, i) => '<tr' + (b.flag && b.flag.hl === i ? ' class="hl"' : '') + '><td>' + esc(l[0]) + (l[1] > 1 ? '<br><small>' + l[1].toLocaleString('en-IN') + ' × ₹' + l[2].toLocaleString('en-IN', { maximumFractionDigits: 2 }) + '</small>' : '') + '</td><td class="r">' + U.paise(l[1] * l[2]) + '</td></tr>').join('') + MS.taxRows(b) + '</table><span class="stamp">Received ' + esc(U.date(b.date, { day: 'numeric', month: 'short' })) + '</span></div>';
       const histHtml = hist.length ? '<ul class="rows">' + hist.map(d => '<li class="row" style="cursor:default;padding-inline:0;align-items:flex-start"><div class="row-ico" style="' + (d.act === 'hold' ? 'color:var(--warn);background:var(--warn-bg)' : 'color:var(--ok);background:var(--ok-bg)') + '">' + I(d.act === 'hold' ? 'pause' : 'check') + '</div><div class="row-main"><b>' + (d.act === 'hold' ? 'Put on hold' : 'Approved') + (d.reverses ? ' (replaces the earlier decision)' : '') + '</b><small>' + esc(d.by) + ', ' + esc(U.dateTime(d.at)) + '</small>' + (d.note ? '<p style="margin-top:4px">“' + esc(d.note) + '”</p>' : '') + '</div></li>').join('') + '</ul>' : '';
       let act = '';
       if (isT && b.status === 'pending') act = '<div class="cluster"><button class="btn btn-primary" style="flex:1 1 140px" data-act="decide" data-id="' + b.id + '" data-a="approve">' + I('check') + 'Approve</button><button class="btn btn-hold" style="flex:1 1 140px" data-act="decide" data-id="' + b.id + '" data-a="hold">' + I('pause') + 'Hold</button></div><p class="faint" style="margin-top:10px">Your decision is recorded with your name and the time, and owners can see it.</p>';

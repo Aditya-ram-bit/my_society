@@ -247,3 +247,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .tbl th { text-align: left; font-weight: 500; color: var(--ink-3); padding: 8px 10px; border-bottom: 1px solid var(--rule-2); white-space: nowrap; }
 .tbl td { padding: 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .tbl td.r, .tbl th.r { text-align: right; }
+
+/* The page container takes focus after navigation for screen readers; it needs no visible ring */
+#view:focus { outline: none; }

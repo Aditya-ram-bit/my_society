@@ -8,6 +8,7 @@ window.MS = window.MS || {};
   const esc = U.esc;
 
   /* Money in Indian style */
+  U.paise = (n) => '₹' + Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   U.inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
   const UNIT = { en: [' lakh', ' crore'], kn: [' ಲಕ್ಷ', ' ಕೋಟಿ'], hi: [' लाख', ' करोड़'] };
   U.lakh = n => {
