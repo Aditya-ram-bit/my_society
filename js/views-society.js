@@ -184,7 +184,7 @@ window.MS = window.MS || {};
       const r = MS.session.role, soc = S.soc(), f = S.myFlat(soc), sess = MS.session;
       const link = (href, icon, label, sub) => '<a class="row" href="#' + href + '"><div class="row-ico">' + I(icon) + '</div><div class="row-main"><b>' + esc(label) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>' + I('chev', 'chev') + '</a>';
       const seg = (act, val, opts) => '<div class="seg" role="group">' + opts.map(o => '<button aria-pressed="' + (o[0] === val) + '" data-act="' + act + '" data-v="' + o[0] + '">' + esc(o[1]) + '</button>').join('') + '</div>';
-      const name = S.person(soc, r);
+      const name = S.person(soc, r), online = !!(MS.backend && MS.backend.online), roles = online ? MS.roleChoices() : [];
       return '<div class="page">' + U.head(t('nav.more')) +
         '<div class="home-grid" style="margin-top:0"><div class="stack">' +
         '<section class="panel"><div class="row" style="cursor:default;padding-block:18px"><span class="ava">' + esc(U.initials(name)) + '</span><div class="row-main"><b>' + esc(name) + '</b><small>' + esc(MS.ROLES[r].label) + ', ' + esc(soc.name) + (f && r === 'owner' ? ', flat ' + esc(f.flat) : '') + '</small></div></div></section>' +
@@ -193,8 +193,14 @@ window.MS = window.MS || {};
         '</div><div class="stack"><section class="panel pad stack"><div class="field"><span>' + esc(t('more.lang')) + '</span>' + seg('lang', MS.lang, MS.LANGS.map(l => [l.id, l.label])) + '</div>' +
         '<div class="field"><span>' + esc(t('more.text')) + '</span>' + seg('text', sess.text, [['standard', t('more.std')], ['large', t('more.large')]]) + '</div>' +
         '<div class="field"><span>' + esc(t('more.look')) + '</span>' + seg('look', sess.look, [['system', t('more.system')], ['light', t('more.light')], ['dark', t('more.dark')]]) + '</div></section>' +
-        '<section class="panel pad stack"><h2>Demo controls</h2><p class="faint">For the pitch. Switch who you are viewing as; the data stays the same.</p><div class="field"><span>View as</span><select class="select" id="role-pick" data-act-change="role">' + Object.keys(MS.ROLES).map(k => '<option value="' + k + '"' + (k === r ? ' selected' : '') + '>' + esc(MS.ROLES[k].label) + '</option>').join('') + '</select></div>' +
-        '<div class="cluster"><button class="btn btn-gold" data-act="tour">' + I('route') + 'Demo tour</button><button class="btn btn-ghost" data-act="reset">' + I('reset') + 'Reset demo data</button></div></section>' +
+        (online
+          ? '<section class="panel pad stack"><h2>Your roles</h2><p class="faint">Signed in as ' + esc(name) + '. You see only what your roles allow; the database checks every action.</p>' +
+            (roles.length > 1 ? '<div class="field"><span>Acting as</span><select class="select" id="role-pick" data-act-change="role">' + roles.map(k => '<option value="' + k + '"' + (k === r ? ' selected' : '') + '>' + esc(MS.ROLES[k].label) + '</option>').join('') + '</select></div>' : '') +
+            '<div class="field"><span>Data</span><p>Live database. <button class="link-btn" data-act="mode" data-v="offline">Switch to offline mode</button></p><small class="faint">Offline mode keeps a demo copy in this browser, for when the venue Wi-Fi fails.</small></div>' +
+            (roles.includes('team') ? '<button class="btn btn-ghost" data-act="reset">' + I('reset') + 'Rebuild the demo scenario</button>' : '') + '</section>'
+          : '<section class="panel pad stack"><h2>Demo controls</h2><p class="faint">For the pitch. Switch who you are viewing as; the data stays the same.</p><div class="field"><span>View as</span><select class="select" id="role-pick" data-act-change="role">' + Object.keys(MS.ROLES).filter(k => !['committee', 'accountant'].includes(k)).map(k => '<option value="' + k + '"' + (k === r ? ' selected' : '') + '>' + esc(MS.ROLES[k].label) + '</option>').join('') + '</select></div>' +
+            '<div class="cluster"><button class="btn btn-gold" data-act="tour">' + I('route') + 'Demo tour</button><button class="btn btn-ghost" data-act="reset">' + I('reset') + 'Reset demo data</button></div>' +
+            (window.supabase && MS.CONFIG ? '<p class="faint">Offline mode: this browser’s demo copy. <button class="link-btn" data-act="mode" data-v="online">Use the live database</button></p>' : '') + '</section>') +
         '<button class="btn btn-ghost btn-block" data-act="signout">' + esc(t('more.signout')) + '</button></div></div></div>';
     }
   };

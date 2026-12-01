@@ -21,7 +21,8 @@ window.MS = window.MS || {};
     today: ['Today', 'today'], society: ['Society', 'building'], bills: ['Bill queue', 'bill'], decisions: ['Decisions', 'log'], owners: ['Approvals', 'users'], upload: ['Upload', 'upload'], import: ['Member list', 'file'], platform: ['Societies', 'building']
   };
   const label = k => { const l = LABEL[k][0]; return MS.STR[l] ? t(l) : l; };
-  MS.NAV = NAV; MS.navLabel = k => LABEL[k] ? label(k) : k;   // the assistant uses these to give directions
+  MS.NAV = NAV; MS.NAV_LABEL = LABEL; MS.navLabel = k => LABEL[k] ? label(k) : k;   // the assistant uses these to give directions; online mode adds screens
+  const online = () => !!(MS.backend && MS.backend.online);
   const badge = k => {
     const soc = S.soc(), r = MS.session.role;
     if (k === 'bills' && ['treasurer', 'chair'].includes(r)) return S.queue(soc).filter(b => b.flag).length;
@@ -69,7 +70,7 @@ window.MS = window.MS || {};
   }
   /* Notifications, worked out from the records for each role */
   function notes() {
-    const soc = S.soc(), r = MS.session.role, out = [];
+    const soc = S.soc(), r = MS.session.role, out = online() ? MS.backend.notes() : [];
     const days = d => Math.max(0, Math.round((new Date(d) - new Date()) / 864e5));
     if (r === 'owner' && S.myFlat(soc)) {
       S.proposals(soc).filter(p => p.status === 'open' && !p.myVote).forEach(p => out.push({ icon: 'vote', title: 'Your vote is needed: ' + p.title, sub: 'Closes in ' + days(p.closes) + ' days', href: 'proposal-' + p.id }));
@@ -260,8 +261,9 @@ window.MS = window.MS || {};
     upkind: el => { MS.session.upKind = el.dataset.k; render(); },
     decide: el => {
       const b = S.bill(el.dataset.id), a = el.dataset.a, rev = el.dataset.rev;
-      if (a === 'hold') reasonSheet('Hold this bill', 'Holding ' + esc(b.vendor) + '’s bill of ' + U.inr(b.amount) + '. Owners will see that it is on hold, with your reason.', I('pause') + 'Hold the bill', 'btn-hold', true, note => { A.decideBill(b.id, 'hold', note); U.toast('Held. The decision is recorded.', 'pause'); });
-      else reasonSheet(rev ? 'Release and approve' : 'Approve this bill', (rev ? 'This replaces the hold with an approval. Both stay in the record. ' : 'Approving ' + esc(b.vendor) + '’s bill of ' + U.inr(b.amount) + '. ') + (b.flag ? 'It was flagged: ' + esc(b.flag.title.toLowerCase()) + '.' : ''), I('check') + 'Approve', 'btn-primary', !!(rev || b.flag), note => { A.decideBill(b.id, 'approve', note); U.toast('Approved. The decision is recorded.'); });
+      // Online, the database confirms the decision before the toast; offline it is recorded at once
+      if (a === 'hold') reasonSheet('Hold this bill', 'Holding ' + esc(b.vendor) + '’s bill of ' + U.inr(b.amount) + '. Owners will see that it is on hold, with your reason.', I('pause') + 'Hold the bill', 'btn-hold', true, note => { A.decideBill(b.id, 'hold', note, 'Held. The decision is recorded.'); if (!online()) U.toast('Held. The decision is recorded.', 'pause'); });
+      else reasonSheet(rev ? 'Release and approve' : 'Approve this bill', (rev ? 'This replaces the hold with an approval. Both stay in the record. ' : 'Approving ' + esc(b.vendor) + '’s bill of ' + U.inr(b.amount) + '. ') + (b.flag ? 'It was flagged: ' + esc(b.flag.title.toLowerCase()) + '.' : ''), I('check') + 'Approve', 'btn-primary', !!(rev || b.flag), note => { A.decideBill(b.id, 'approve', note, 'Approved. The decision is recorded.'); if (!online()) U.toast('Approved. The decision is recorded.'); });
     },
     'owner-ok': el => { A.decideOwner(el.dataset.id, true); U.toast('Approved. They can now sign in to their flat.'); render({ shell: true }); },
     'owner-no': el => reasonSheet('Reject this request', 'They will see your reason and can send better evidence.', I('close') + 'Reject', 'btn-bad', true, note => { A.decideOwner(el.dataset.id, false, note); U.toast('Rejected, with your reason.', 'close'); }),
@@ -282,7 +284,7 @@ window.MS = window.MS || {};
     suggest: el => askAssistant(el.dataset.q),
     'go-ask': () => (MS.openAsk ? MS.openAsk() : go('assistant')),
     'go-more': () => go('more'),
-    notes: () => { const list = notes(); U.sheet('Notifications', list.length ? '<ul class="rows notes" style="margin:-8px -24px">' + list.map(n => '<li><a class="row" href="#' + n.href + '" data-act="sheet-close-go"><div class="row-ico"' + (n.tone === 'bad' ? ' style="color:var(--bad);background:var(--bad-bg)"' : '') + '>' + I(n.icon) + '</div><div class="row-main"><b>' + esc(n.title) + '</b><small>' + esc(n.sub) + '</small></div>' + I('chev', 'chev') + '</a></li>').join('') + '</ul>' : U.empty('bell', 'You’re all caught up', 'New decisions, votes and notices will appear here.')); },
+    notes: () => { const list = notes(); if (online()) MS.backend.markRead(); U.sheet('Notifications', list.length ? '<ul class="rows notes" style="margin:-8px -24px">' + list.map(n => '<li><a class="row" href="#' + n.href + '" data-act="sheet-close-go"><div class="row-ico"' + (n.tone === 'bad' ? ' style="color:var(--bad);background:var(--bad-bg)"' : '') + '>' + I(n.icon) + '</div><div class="row-main"><b>' + esc(n.title) + '</b><small>' + esc(n.sub) + '</small></div>' + I('chev', 'chev') + '</a></li>').join('') + '</ul>' : U.empty('bell', 'You’re all caught up', 'New decisions, votes and notices will appear here.')); },
     lang: el => { MS.session.lang = el.dataset.l || el.dataset.v; MS.save(); U.closeSheet(); render({ shell: true }); },
     'lang-sheet': () => langSheet(),
     text: el => { MS.session.text = el.dataset.v; MS.save(); render(); },
@@ -290,15 +292,15 @@ window.MS = window.MS || {};
     'theme-toggle': () => { MS.session.look = isDark() ? 'light' : 'dark'; MS.save(); render({ shell: true }); },
     'soc-sheet': () => socSheet(),
     'soc-switch': el => { MS.session.soc = el.dataset.id; MS.save(); U.closeSheet(); U.toast('Now viewing ' + S.soc().name + '.', 'swap'); location.hash = MS.homeRoute(); render({ shell: true }); },
-    tour: () => MS.openTour(),
+    tour: () => (online() ? U.toast('The demo tour switches roles freely, so it runs in offline mode. Switch in More.', 'info') : MS.openTour()),
     'tour-go': el => {
       const s = MS.TOUR[+el.dataset.i][2]; U.closeSheet();
       if (s.signout) { MS.session.signedIn = false; MS.si.step = 0; MS.save(); render(); return; }
       MS.session.role = s.role; MS.session.soc = 'vv'; MS.save();
       if (location.hash.slice(1) === s.go) render({ shell: true }); else { location.hash = s.go; setTimeout(() => render({ shell: true }), 0); }
     },
-    reset: () => { MS.resetDemo(); MS.chats = {}; MS.si.step = 0; U.toast('Demo data reset.', 'reset'); render(); },
-    signout: () => { MS.session.signedIn = false; MS.si.step = 0; MS.save(); render(); },
+    reset: () => { if (online()) { MS.backend.resetDemo(); return; } MS.resetDemo(); MS.chats = {}; MS.si.step = 0; U.toast('Demo data reset.', 'reset'); render(); },
+    signout: () => { const done = () => { MS.session.signedIn = false; MS.si.step = 0; MS.save(); location.hash = ''; render(); }; if (online()) MS.backend.signOut().then(done); else done(); },
     'si-next': () => { MS.si.step = 1; render(); },
     'si-alt': el => {
       const k = el.dataset.k;
@@ -413,5 +415,6 @@ window.MS = window.MS || {};
   window.addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { const tp = document.getElementById('top'); if (tp) tp.classList.toggle('scrolled', window.scrollY > 8); ticking = false; }); }, { passive: true });
   window.addEventListener('hashchange', () => { U.closeSheet(); render(); });
 
-  Promise.race([MS.media.init(), new Promise(r => setTimeout(r, 1500))]).then(() => render({ shell: true }));
+  // Online mode restores a saved sign-in first, so the first screen is the right one
+  Promise.all([Promise.race([MS.media.init(), new Promise(r => setTimeout(r, 1500))]), MS.backend ? MS.backend.ready : null]).then(() => render({ shell: true }));
 })();
