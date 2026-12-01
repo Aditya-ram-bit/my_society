@@ -60,7 +60,7 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .fpills .n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: color-mix(in srgb, currentColor 14%, transparent); font-size: var(--fs-xs); }
 
 /* ---------- Plum statement card ---------- */
-.hero-card { position: relative; overflow: hidden; padding: var(--s5); border-radius: var(--r-lg); background: linear-gradient(150deg, var(--hero-bg) 0%, var(--hero-bg-2) 100%); color: var(--hero-ink); box-shadow: none; isolation: isolate; }
+.hero-card { position: relative; overflow: hidden; padding: var(--s5); border-radius: var(--r-lg); background: var(--hero-bg); color: var(--hero-ink); box-shadow: none; isolation: isolate; }
 .hero-card .eyebrow { color: var(--hero-mark); }
 .hero-card .big { display: block; margin: 10px 0 2px; font-family: var(--font-display); font-weight: 700; font-size: clamp(2rem, 1.6rem + 1.8vw, 2.75rem); line-height: 1.05; }
 .hero-card .sub { color: var(--hero-ink-2); font-size: var(--fs-sm); }
@@ -265,3 +265,11 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .ledger-t .tick { color: var(--gold); font-weight: 700; font-size: 1rem; }               /* the auditor's tick */
 .ledger-t tfoot td { font-weight: 600; border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); }
 @media (max-width: 700px) { .ledger-t .l-date, .ledger-t .l-chk, .ledger-t .l-part small { display: none; } .ledger-t th, .ledger-t td { padding: 8px 6px; } .ledger-t { font-size: var(--fs-xs); } }
+
+/* ---------- Badges only where someone must act; no decorative icons (audit fixes 14, 15) ---------- */
+.chip.settled { background: none; height: auto; padding: 0; color: var(--ink-2); }
+.chip.settled::before { display: none; }
+.tag:not(.bad):not(.warn-tag) { background: none; height: auto; padding: 0; color: var(--ink-2); }
+.tag.dark { color: var(--ink-2); }
+.callout > svg, .flag-box h3 svg, .panel-h h2 svg, .acard-done svg { display: none; }
+.rows .row-ico[style] { width: auto; height: auto; background: none !important; }   /* status glyph stays, its tinted tile goes */

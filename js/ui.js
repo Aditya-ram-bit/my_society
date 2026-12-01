@@ -81,7 +81,8 @@ window.MS = window.MS || {};
   U.chip = (status) => {
     const map = { approved: ['ok', 'st.approved'], hold: ['warn', 'st.hold'], pending: ['', 'st.pending'], open: ['brand', 'st.open'], closed: ['', 'st.closed'], upcoming: ['brand', 'st.upcoming'], done: ['', 'st.done'] };
     const m = map[status] || ['', status];
-    return '<span class="chip ' + m[0] + '">' + esc(MS.t(m[1])) + '</span>';
+    const settled = ['approved', 'closed', 'done', 'upcoming'].includes(status);   // nothing to do: plain text, not a badge
+    return '<span class="chip ' + m[0] + (settled ? ' settled' : '') + '">' + esc(MS.t(m[1])) + '</span>';
   };
   U.meter = (pct, cls, mark) => '<div class="meter"><i class="' + (cls || '') + '" data-w="' + Math.max(0, Math.min(100, pct)).toFixed(2) + '"></i>' + (mark != null ? '<span class="mark" style="left:' + mark.toFixed(2) + '%"></span>' : '') + '</div>';
   U.empty = (icon, title, text, action) => '<div class="empty">' + U.icon(icon) + '<b>' + esc(title) + '</b><p>' + esc(text) + '</p>' + (action || '') + '</div>';
