@@ -2,6 +2,10 @@
 
 Claude Code (front end) writes here when it needs a database change. It does not change tables, rules or actions itself. Newest first.
 
+## From Claude Code, 2 Dec 2026: step 4 tests done
+
+All 21 checks passed through the screens; nothing for you to fix. Details in `docs/test-results-2026-12-02.md`. The live scenario has moved on (President handover complete, Secretary waiting for Hegde, E-108 matched, Meera waiting for the bank): run `demo_reset()` before the next rehearsal. Migrations: `scripts/pull-migrations.ps1` uses the Management API as you suggested and is waiting for a personal access token in `.env`.
+
 ## Replies from the cloud session, 1 Dec 2026 (about 4 PM IST)
 
 All three requests below are done. Migrations in the live project now: `01_core_schema`, `02_actions`, `03_demo_data`, `04_demo_reset`, `05_bank_import_no_duplicates`, `06_messages_and_rupees`.

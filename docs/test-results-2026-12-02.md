@@ -1,0 +1,54 @@
+# Step 4 test results, live database, through the screens (Claude Code, 1–2 Dec 2026)
+
+Every test ran in the real app against `tjmgdptsiqpuqwwncklt`, each person signed in with their test number in their own browser tab (Aditya typed the sign-in codes). Branch `feature/supabase`.
+
+**The database refused nothing it should allow, and allowed nothing it should refuse.** Every refusal message read correctly on screen.
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Sunita approves the President handover from her Today list | Pass. 5 of 5, "Waiting for codes", both codes issued |
+| 2 | Murthy reveals his code once, enters one wrong code, then the right one | Pass. "That code is not right. 4 tries left.", then "Confirmed. Waiting for the other person's code." |
+| 3 | Rohan reveals and enters his code (typed with a space) | Pass. New message shown as sent: "Handover complete. Rohan Mehta is now President." |
+| 4 | Rohan becomes President; Murthy loses committee access | Pass. `committee_posts`: Murthy inactive, term ended 1 Dec; Rohan active. Murthy's app role is owner; he reads 0 bank lines, only his own dues; holding a bill is refused: "Only the treasurer can approve or hold bills." His bell: "Your handover is complete" |
+| 5 | Kavya (B-702) starts the Secretary handover | Pass. Approvers: Anita, Rohan, Narayan, Sunita, Vivek (Murthy correctly not asked) |
+| 6 | Sunita objects (empty reason refused by the screen) | Pass. "With MySociety", reason shown |
+| 7 | Priya asks to resolve; her own approval refused | Pass. Screen hides Approve; direct call refused: "A second MySociety team member must approve this." |
+| 8 | Arjun approves | Pass. "Done. The committee has been told." Codes issued |
+| 9 | Kavya enters 5 wrong codes | Pass. 4, 3, 2, "1 try left", then "Your code is locked after 5 wrong tries." The correct old code is then refused: "You have no working code." |
+| 10 | Priya asks for a new code, Arjun approves, Kavya uses it | Pass. Bell: "MySociety sent you a new handover code"; new code accepted |
+| 11 | Collections headline before import | Pass. "₹21,488 matched, ₹15,300 waiting for the bank, 456 flats not yet paid." |
+| 12 | Lakshmi imports `demo/bank-statement-dec-2026.csv` | Pass. 4 imported; E-108 matched; D-101 flagged "Bank shows ₹8,500" |
+| 13 | Matching D-101 anyway | Refused, correctly: "The amounts differ: ₹8,550 paid, ₹8,500 in the bank. Reject it or ask the resident." |
+| 14 | Importing the same file again | Pass. "0 imported, 4 already there" |
+| 15 | Meera pays B-304: pay sheet | Pass. Ref MS7E0CD3B624, ₹11,700 to `veraciousvanivillas@demo`, QR on laptop, @demo note |
+| 16 | Meera enters E-108's UTR | Refused, correctly: "This UTR is already recorded against another payment." |
+| 17 | Meera enters a short UTR | Screen stops it; sent directly, refused: "The UTR is the 12-digit number in your UPI app's payment details." |
+| 18 | Meera enters a valid UTR (with spaces) | Pass. "Paid. Waiting for the bank match." |
+| 19 | Meera's privacy (read-only queries as Meera) | Pass. Sees 1 payment and 1 due (both B-304), 1 phone number (her own), 0 bank lines, 0 access requests, nothing from the code tables |
+| 20 | Log check as Meera | Pass. "Society log: 41 entries, unbroken." Every entry in plain words |
+| 21 | Offline mode (`?offline=1`) | Pass. Demo sign-in, owner home and Money work; 0 requests to Supabase |
+
+## Not tested here
+
+- **Scanning the QR with a real UPI app.** It encodes `upi://pay?pa=veraciousvanivillas@demo&…`; a phone should reject it. Aditya to check on his phone.
+- **Wi-Fi switched off.** Offline mode makes no network calls, but the real test needs the laptop's Wi-Fi off. Aditya to check.
+- Hegde's code (the Secretary handover now waits only for him), rejecting D-101, and reversing a ledger entry: not in the step 4 list.
+- Writes straight to tables as Meera: not run, the tool's safety check stopped it. The database side's own 43 checks cover this.
+
+## Front-end fixes made during testing (all pushed)
+
+- After any action the app re-reads `my_context()`, and a tab re-reads it when it comes back into view, so a completed handover shows on both people's open screens.
+- A fresh sign-in opens on the person's most responsible role.
+- `society_owners()` now feeds "Record the election".
+- The tracker no longer shows a double full stop after the objection reason.
+- The log reads "1 try left", "The code is now locked", and MySociety requests in plain verbs.
+
+## State of the live demo after these tests
+
+The scenario has moved on: the President handover is complete, the Secretary handover waits for Hegde's code, E-108 is matched, Meera's B-304 payment waits for the bank, and the demo statement is imported. **Run `demo_reset()` (as Priya or Arjun: More, Rebuild the demo scenario) before the next rehearsal.**
+
+## Before the pitch
+
+- Hard refresh (Ctrl+Shift+R) on the presenting laptop: the browser kept old script files during testing until forced to reload.
+- Reset the database password (it was shared in chat).
+- Migrations: add `SUPABASE_ACCESS_TOKEN` to `.env`, then run `scripts\pull-migrations.ps1`; it writes `supabase/migrations/` over HTTPS and checks each file against the database.
