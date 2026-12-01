@@ -71,13 +71,14 @@ window.MS = window.MS || {};
   MS.docThumb = (d) => '<span class="thumb-doc" aria-hidden="true"><i></i><i></i>' + (d.masked ? '<i class="m"></i>' : '<i></i>') + '<i class="s"></i><i></i><i class="s"></i></span>';
 
   /* Plum statement card: the month's money, every figure opens its source */
+  // The month's money as one sentence. Every amount is a link to the bills or entries behind it.
   MS.heroMoney = (soc, m) => {
     const mo = S.month(soc, m);
-    return '<section class="hero-card"><span class="eyebrow">' + I('money') + esc(t('home.money', { m: U.monthName(m) })) + '</span>' +
-      '<span class="big"><button class="src" data-act="glance" data-k="collected"><span data-count="' + mo.collected + '" data-fmt="lakh">' + U.lakh(mo.collected) + '</span></button></span>' +
-      '<span class="sub">' + esc(t('home.collected')) + ', ' + esc(t('home.collectedOf', { n: mo.paid, t: mo.flats })) + '</span>' +
-      '<div class="hero-split"><div><small>' + esc(t('home.spent')) + '</small><b><button class="src" data-act="glance" data-k="bills">' + U.lakh(mo.total) + '</button></b></div><div><small>' + esc(t('home.reserve')) + '</small><b><button class="src" data-act="glance" data-k="reserve">' + U.lakh(mo.reserve) + '</button></b></div></div>' +
-      '<div class="hero-foot"><span>' + esc(t('home.tap')) + '</span><span class="ok">' + I('shield') + esc(t('home.every')) + '</span></div></section>';
+    const src = (k, v) => '<button class="src" data-act="glance" data-k="' + k + '">' + U.lakh(v) + '</button>';
+    const line = esc(t('home.sentence', { m: U.monthName(m), n: mo.paid, t: mo.flats, c: '\u0001', b: '\u0002', r: '\u0003' }))
+      .replace('\u0001', src('collected', mo.collected)).replace('\u0002', src('bills', mo.total)).replace('\u0003', src('reserve', mo.reserve));
+    const res = esc(t('home.reservesNow', { r: '\u0001' })).replace('\u0001', '<button class="src" data-act="glance" data-k="reserve">' + U.lakh(soc.reserves) + '</button>');
+    return '<section class="hero-card money-sentence"><h2 class="sr-only">' + esc(t('home.money', { m: U.monthName(m) })) + '</h2><p class="sentence">' + line + '</p><p class="sub">' + res + ' ' + esc(t('home.tap')) + '</p></section>';
   };
   const daysTo = d => Math.max(0, Math.round((new Date(d) - new Date()) / 864e5));
 
@@ -95,6 +96,7 @@ window.MS = window.MS || {};
       const st = MS.db.statement[soc.id + ':' + f.flat] || [];
       const dues = Math.max(0, st.filter(e => e.kind === 'invoice').reduce((a, e) => a + e.amount, 0) - st.filter(e => e.kind === 'receipt').reduce((a, e) => a + e.amount, 0));
       const hasPhoto = MS.media.has(soc.photos && soc.photos.cover);
+      const need = (href, title, sub, attn) => '<a href="#' + href + '"' + (attn ? ' class="attn"' : '') + '><b>' + esc(title) + '</b><small>' + esc(sub) + '</small><span class="go" aria-hidden="true">' + I('chev') + '</span></a>';
       const kpi = (href, act, icon, value, label, tag) => '<' + (href ? 'a href="#' + href + '"' : 'button data-act="glance" data-k="' + act + '"') + ' class="kpi"><div class="kpi-top"><span class="kpi-ico">' + I(icon) + '</span>' + tag + '</div><b class="num">' + value + '</b><span>' + esc(label) + '</span></' + (href ? 'a' : 'button') + '>';
       // No cover photo: the neighbourhood walk (js/walk.js) with the wake glyphs behind it, else the drawn towers
       const walk = !hasPhoto && S.near(soc) && soc.near.showOnBand ? U.walkScene(soc) : '';
@@ -104,22 +106,18 @@ window.MS = window.MS || {};
         '<div class="band-in">' + U.crest(soc, 60) + '<div><h1>' + esc(soc.name) + '</h1><p>' + esc(soc.city) + '. ' + soc.flats + ' flats in ' + soc.wings.length + ' wing' + (soc.wings.length > 1 ? 's' : '') + '</p></div></div>' +
         (walk ? '<div class="band-walk">' + walk + '</div>' : '') + '</section>' +
         '<div class="page home"><div class="home-grid lift"><div class="stack">' +
-        '<section class="panel greet o-greet"><span class="eyebrow">' + I('shield') + esc(t('home.verified')) + '</span><h2>' + esc(greet) + ', ' + esc(MS.db.me.name.split(' ')[0]) + '</h2><p class="muted">' + esc(t('home.flat', { f: f.flat })) + ' · Wing ' + esc(f.flat.split('-')[0]) + ' · ' + f.sqft.toLocaleString('en-IN') + ' sq ft</p>' +
-        '<div class="cluster"><span class="tag ok">' + I('check') + esc(dues ? U.inr(dues) : t('home.settled')) + '</span><span class="tag gold">' + esc(t('home.since', { y: f.since })) + '</span><span class="tag">DigiLocker</span></div></section>' +
-        MS.heroMoney(soc, m).replace('class="hero-card"', 'class="hero-card o-hero"') +
-        '<section class="panel o-spend"><div class="panel-h"><h2>' + esc(t('home.where', { m: mName })) + '</h2><a href="#money">' + esc(t('home.all')) + '</a></div><p class="panel-note">' + esc(t('home.tap')) + '</p>' + MS.spendRows(soc, m) + '</section>' +
+        '<section class="panel pad needs-panel o-greet"><h2>' + esc(t('home.hi', { name: MS.db.me.name.split(' ')[0], f: f.flat })) + '</h2><p class="muted">' + esc(t('home.needs')) + '</p><nav class="needs">' +
+          need('statement', dues ? t('home.due', { a: U.inr(dues) }) : t('home.nothingDue'), t('home.stmt'), !!dues) +
+          (p ? need('proposal-' + p.id, t('home.voteRow', { p: p.title }), p.myVote ? t('home.voted') : t('home.ends', { n: daysTo(p.closes) }), !p.myVote) : '') +
+          (nx ? need('meeting-' + nx.id, nx.title, U.date(nx.when, { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + U.time(nx.when) + (nx.where ? '. ' + nx.where : ''), false) : '') +
+          need('money', t('home.billsRow', { n: q.length }), fl ? t('home.second', { n: fl }) : t('home.noneSecond'), fl > 0) +
+          (S.notices(soc)[0] ? need('notice-' + S.notices(soc)[0].id, t('home.noticeRow', { t: S.notices(soc)[0].title }), U.date(S.notices(soc)[0].date), false) : '') +
+        '</nav></section>' +
+        MS.heroMoney(soc, m).replace('class="hero-card money-sentence"', 'class="hero-card money-sentence o-hero"') +
         '</div><div class="stack">' +
-        '<div class="kpis o-kpis">' +
-          kpi('money', null, 'bill', q.length, t('home.withT'), fl ? '<span class="tag bad">' + esc(t('home.flagged', { n: fl })) + '</span>' : '') +
-          kpi(null, 'reserve', 'building', U.lakh(soc.reserves), t('home.reserves'), '<span class="tag gold">' + esc(t('home.saving')) + '</span>') +
-          (nx ? kpi('meeting-' + nx.id, null, 'meet', esc(U.date(nx.when, { day: 'numeric', month: 'short' })), nx.title, '<span class="tag dark">' + esc(t('home.online')) + '</span>') : '') +
-          kpi('statement', null, 'check', U.inr(dues), t('home.dues', { f: f.flat }), '<span class="tag ok">' + esc(dues ? t('stmt.dues') : t('home.settled')) + '</span>') +
-        '</div>' +
-        (MS.sosPanel ? MS.sosPanel(soc) : '') +
-        (p ? '<section class="panel pad poll-card o-poll"><div class="tags"><span class="tag gold">' + I('vote') + esc(t('home.poll')) + '</span><span class="tag">' + esc(t('home.ends', { n: daysTo(p.closes) })) + '</span></div><h2><a href="#proposal-' + p.id + '" style="color:inherit;text-decoration:none">' + esc(p.title) + '</a></h2>' +
-          MS.pollBlock(p, soc, { noNote: true }).replace(/<form[\s\S]*<\/form>/, '<a class="btn btn-primary btn-block" style="margin-top:16px" href="#proposal-' + p.id + '">' + I('vote') + esc(p.myVote ? t('c.open') : t('poll.castFlat', { f: f.flat })) + '</a>') + '</section>' : '') +
-        (MS.nearPanel ? MS.nearPanel(soc) : '') +
-        '<section class="panel o-notices"><div class="panel-h"><h2>' + esc(t('home.notices')) + '</h2><a href="#notices">' + esc(t('home.all')) + '</a></div><div class="rows">' + noticeRows(S.notices(soc).slice(0, 3)) + '</div></section>' +
+        (p ? '<section class="panel pad poll-card o-poll"><p class="muted">' + esc(t('home.poll')) + ', ' + esc(t('home.ends', { n: daysTo(p.closes) }).toLowerCase()) + '</p><h2><a href="#proposal-' + p.id + '" style="color:inherit;text-decoration:none">' + esc(p.title) + '</a></h2>' +
+          MS.pollBlock(p, soc, { noNote: true }).replace(/<form[\s\S]*<\/form>/, '<a class="btn btn-primary btn-block" style="margin-top:16px" href="#proposal-' + p.id + '">' + esc(p.myVote ? t('c.open') : t('poll.castFlat', { f: f.flat })) + '</a>') + '</section>' : '') +
+        '<section class="panel o-notices wide-only"><div class="panel-h"><h2>' + esc(t('home.notices')) + '</h2><a href="#notices">' + esc(t('home.all')) + '</a></div><div class="rows">' + noticeRows(S.notices(soc).slice(0, 3)) + '</div></section>' +
         '</div></div></div>';
     }
   };

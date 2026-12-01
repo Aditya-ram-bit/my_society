@@ -169,3 +169,20 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 @media (max-width: 430px) { .top-acts .icon-btn, .top-acts .me { width: 38px; height: 38px; } .top-acts { gap: 0; } .fy-q { display: none; } }
 .top-row .top-title { flex: none; max-width: 70%; }
 .top-row .tag, .top-row .pill-role { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-block; line-height: 24px; }
+
+/* ---------- Owner home: what needs you, and the month's money as a sentence ---------- */
+.needs-panel h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 1.875rem); }
+.needs { display: grid; margin-top: var(--s3); }
+.needs a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--s3); padding: 14px 0; border-top: 1px solid var(--rule); color: inherit; text-decoration: none; }
+.needs a:first-child { border-top: 0; }
+.needs b { font-weight: 600; }
+.needs small { color: var(--ink-2); font-size: var(--fs-sm); }
+.needs a.attn small { color: var(--gold); font-weight: 600; }
+.needs .go { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--ink-3); }
+.needs .go svg { width: 18px; height: 18px; }
+.needs a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.money-sentence .sentence { font-family: var(--font-display); font-size: clamp(1.25rem, 1.05rem + .8vw, 1.625rem); line-height: 1.4; margin: 0; }
+.money-sentence .sentence .src, .money-sentence .sub .src { font: inherit; font-weight: 700; color: inherit; }
+.money-sentence .sub { margin-top: var(--s3); color: var(--hero-ink-2); font-size: var(--fs-sm); }
+.sos-btn { display: inline-grid; place-items: center; height: 32px; padding: 0 10px; margin-right: 4px; border-radius: var(--r-sm); background: var(--bad); color: #fff; font-weight: 700; font-size: 0.8125rem; letter-spacing: .04em; text-decoration: none; }
+@media (max-width: 899px) { .home .wide-only { display: none; } }

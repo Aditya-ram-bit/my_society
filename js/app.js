@@ -44,7 +44,7 @@ window.MS = window.MS || {};
       '<div class="main-col"><header class="top" id="top"><div class="top-main"><button class="top-soc eyebrow" data-act="soc-sheet" aria-label="Switch society">' + I('shield') + esc(soc.name) + '</button>' +
       '<div class="top-row"><div class="top-title" id="top-title"></div>' + (r === 'owner' && S.myFlat(soc) ? '<span class="tag gold">' + esc(t('home.flat', { f: S.myFlat(soc).flat })) + '</span>' : '<span class="pill-role">' + esc(MS.ROLES[r].label) + '</span>') + '</div>' +
       '<div class="top-meta">' + I('today') + '<span>' + fyLabel() + '</span></div></div>' +
-      '<div class="top-acts"><button class="icon-btn" data-act="lang-sheet" aria-label="' + esc(t('more.lang')) + '">' + I('globe') + '</button>' +
+      '<div class="top-acts">' + (['owner', 'tenant'].includes(r) ? '<a class="sos-btn" href="#neighbourhood" aria-label="' + esc(t('home.sos')) + '">SOS</a>' : '') + '<button class="icon-btn" data-act="lang-sheet" aria-label="' + esc(t('more.lang')) + '">' + I('globe') + '</button>' +
       '<button class="icon-btn" data-act="theme-toggle" aria-label="' + (isDark() ? 'Switch to light mode' : 'Switch to dark mode') + '">' + I(isDark() ? 'sun' : 'moon') + '</button>' +
       '<button class="icon-btn bell" data-act="notes" aria-label="Notifications">' + I('bell') + (notes().length ? '<span class="dot">' + Math.min(9, notes().length) + '</span>' : '') + '</button>' +
       '<button class="me" data-act="go-more" aria-label="Profile and settings">' + I('users').replace('<svg', '<svg width="20" height="20"') + '</button></div></header>' +
