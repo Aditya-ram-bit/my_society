@@ -1,12 +1,14 @@
 /* ============ SCREENS ============ */
 
 /* --- Sign in: plum field, crest, one calm column --- */
-.signin { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--plum-900); color: var(--band-ink); }
+.signin { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: var(--band); color: var(--band-ink); }
+.signin-top .lang-btn { color: var(--band-ink); border-color: light-dark(#21272833, #ffffff33); }
+.signin-top .lang-btn[aria-pressed="true"] { background: light-dark(#ffffffb3, #ffffff1a); }
 .signin-top { display: flex; justify-content: flex-end; gap: var(--s2); padding: max(12px, env(safe-area-inset-top, 0px)) var(--gutter) 0; }
 .signin-body { display: grid; align-content: center; justify-items: center; gap: var(--s5); padding: var(--s5) var(--gutter) var(--s7); text-align: center; }
-.signin-body h1 { font-size: clamp(2.25rem, 1.6rem + 3vw, 3.25rem); color: #fff; }
-.signin-body .lede { color: #f7edf3cc; max-width: 34ch; font-size: 1.125rem; }
-.signin-card { width: min(100%, 440px); background: var(--surface); color: var(--ink); border-radius: var(--r-lg); padding: var(--s5); text-align: left; box-shadow: 0 30px 60px -30px #000; }
+.signin-body h1 { font-size: clamp(2.25rem, 1.6rem + 3vw, 3.25rem); color: var(--band-ink); }
+.signin-body .lede { color: var(--band-ink-2); max-width: 34ch; font-size: 1.125rem; }
+.signin-card { width: min(100%, 440px); background: var(--surface); color: var(--ink); border-radius: var(--r-lg); padding: var(--s5); text-align: left; box-shadow: var(--lift); }
 .signin-card .btn { width: 100%; }
 .signin-alt { display: grid; gap: 4px; margin-top: var(--s4); font-size: var(--fs-sm); }
 .dl-head { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
@@ -20,9 +22,9 @@
 /* --- Home band (the letterhead) --- */
 .band { background: var(--band); color: var(--band-ink); padding: var(--s3) var(--gutter) 72px; }
 .band-in { max-width: var(--content-max); margin: 0 auto; display: flex; align-items: center; gap: var(--s4); }
-.band h1 { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); color: #fff; }
-.band p { color: #f7edf3cc; margin-top: 6px; }
-.band .chip { background: #ffffff14; color: var(--gold-200); }
+.band h1 { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); color: var(--band-ink); }
+.band p { color: var(--band-ink-2); margin-top: 6px; }
+.band .chip { background: light-dark(#ffffffa6, #ffffff14); color: var(--band-mark); }
 @media (min-width: 980px) { .band { padding-top: var(--s6); } }
 
 .lift { margin-top: -48px; position: relative; }
@@ -197,7 +199,7 @@
 .ph.err::after { content: "Photo unavailable"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: var(--fs-xs); background: var(--plum-700); }
 .ph[role="button"] { cursor: zoom-in; }
 .ph figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 12px 8px; font-size: var(--fs-xs); color: #fff; background: linear-gradient(transparent, #1a0814cc); }
-.ph.drawn { background: linear-gradient(180deg, #3b1530 0%, #2a0f23 100%); display: flex; align-items: flex-end; }
+.ph.drawn { background: linear-gradient(180deg, #4a5759 0%, #2e3839 100%); display: flex; align-items: flex-end; }
 .ph.drawn .elev { width: 100%; height: 82%; }
 
 /* Home band: photo hero with a plum scrim, or the drawn elevation standing on the glance panel */
@@ -205,7 +207,7 @@
 .band-media { position: absolute; inset: 0; z-index: -1; }
 .band.has-photo { min-height: 320px; display: flex; flex-direction: column; justify-content: flex-end; }
 .band.has-photo .band-media .ph { position: absolute; inset: 0; border-radius: 0; }
-.band.has-photo .band-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #2a0f2340 0%, #2a0f2366 40%, #2a0f23f0 100%), linear-gradient(90deg, #2a0f23b3 0%, transparent 70%); } /* KNOB: scrim strength */
+.band.has-photo .band-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #1d242540 0%, #1d242566 40%, #1d2425f0 100%), linear-gradient(90deg, #2a0f23b3 0%, transparent 70%); } /* KNOB: scrim strength */
 .band.drawn { padding-bottom: calc(48px + 118px); }
 .band.drawn .elev { position: absolute; right: 0; bottom: 47px; width: 100%; height: 118px; }
 @media (min-width: 900px) {
@@ -267,4 +269,9 @@
 .credit { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--ink-3); }
 .credit a { color: inherit; }
 .credit.pad { padding: 8px 24px 0; margin: 0; }
-.credit.on-band { position: absolute; top: 10px; right: var(--gutter); margin: 0; color: #f7edf3b3; z-index: 1; }
+.credit.on-band { position: absolute; top: 10px; right: var(--gutter); margin: 0; color: var(--band-ink-2); z-index: 1; }
+
+/* A cover photo under the band keeps light text on its dark overlay */
+.band.has-photo, .band.has-photo h1 { color: #ffffff; }
+.band.has-photo p, .band.has-photo .credit.on-band { color: #ffffffcc; }
+.band.has-photo .chip { background: #ffffff1f; color: var(--blush-200); }

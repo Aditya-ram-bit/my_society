@@ -82,21 +82,21 @@ window.MS = window.MS || {};
     let svg = '';
     wings.forEach((wg, i) => {
       const th = 150 + Math.round(rnd() * 80), y = ground - th;
-      svg += '<g><rect x="' + x + '" y="' + y + '" width="' + tw + '" height="' + th + '" fill="#4a1c3a" stroke="#c9a55a" stroke-opacity=".55" stroke-width="1"/>';
-      svg += '<rect x="' + (x + tw * 0.32) + '" y="' + (y - 12) + '" width="' + (tw * 0.36) + '" height="12" fill="#3d1631" stroke="#c9a55a" stroke-opacity=".4" stroke-width=".8"/>';
+      svg += '<g><rect x="' + x + '" y="' + y + '" width="' + tw + '" height="' + th + '" fill="#8c9799" stroke="#edafb8" stroke-opacity=".55" stroke-width="1"/>';
+      svg += '<rect x="' + (x + tw * 0.32) + '" y="' + (y - 12) + '" width="' + (tw * 0.36) + '" height="12" fill="#6b7779" stroke="#edafb8" stroke-opacity=".4" stroke-width=".8"/>';
       for (let r = y + 12; r < ground - 22; r += 15) {
         for (let cx = x + 9; cx < x + tw - 12; cx += 13) {
           const lit = rnd() < 0.2;
-          svg += '<rect x="' + cx.toFixed(1) + '" y="' + r + '" width="6" height="8" rx="1" fill="' + (lit ? '#f2d58f' : '#ead7a8') + '" fill-opacity="' + (lit ? 0.9 : 0.1) + '"/>';
+          svg += '<rect x="' + cx.toFixed(1) + '" y="' + r + '" width="6" height="8" rx="1" fill="' + (lit ? '#f7e1d7' : '#f7e1d7') + '" fill-opacity="' + (lit ? 0.9 : 0.1) + '"/>';
         }
       }
-      svg += '<rect x="' + (x + tw / 2 - 9) + '" y="' + (ground - 18) + '" width="18" height="18" fill="#2a0f23" stroke="#c9a55a" stroke-opacity=".5" stroke-width=".8"/>';
+      svg += '<rect x="' + (x + tw / 2 - 9) + '" y="' + (ground - 18) + '" width="18" height="18" fill="#4a5759" stroke="#edafb8" stroke-opacity=".5" stroke-width=".8"/>';
       svg += '</g>';
       // a tree or two between towers
-      if (i < wings.length - 1 && rnd() < 0.8) { const tx = x + tw + gap / 2, tr = 9 + rnd() * 5; svg += '<line x1="' + tx + '" y1="' + ground + '" x2="' + tx + '" y2="' + (ground - 14) + '" stroke="#c9a55a" stroke-opacity=".35"/><circle cx="' + tx + '" cy="' + (ground - 14 - tr) + '" r="' + tr.toFixed(1) + '" fill="#3d1631" stroke="#c9a55a" stroke-opacity=".35" stroke-width=".8"/>'; }
+      if (i < wings.length - 1 && rnd() < 0.8) { const tx = x + tw + gap / 2, tr = 9 + rnd() * 5; svg += '<line x1="' + tx + '" y1="' + ground + '" x2="' + tx + '" y2="' + (ground - 14) + '" stroke="#edafb8" stroke-opacity=".35"/><circle cx="' + tx + '" cy="' + (ground - 14 - tr) + '" r="' + tr.toFixed(1) + '" fill="#6b7779" stroke="#edafb8" stroke-opacity=".35" stroke-width=".8"/>'; }
       x += tw + gap;
     });
-    svg += '<line x1="0" y1="' + ground + '" x2="' + W + '" y2="' + ground + '" stroke="#c9a55a" stroke-opacity=".6" stroke-width="1.2"/>';
+    svg += '<line x1="0" y1="' + ground + '" x2="' + W + '" y2="' + ground + '" stroke="#edafb8" stroke-opacity=".6" stroke-width="1.2"/>';
     return '<svg class="elev ' + (o.cls || '') + '" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMaxYMax ' + (o.slice ? 'slice' : 'meet') + '" role="img" aria-label="Drawing of ' + esc(soc.name) + ', ' + wings.length + ' wing' + (wings.length > 1 ? 's' : '') + '">' + svg + '</svg>';
   };
 

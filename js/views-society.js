@@ -11,7 +11,7 @@ window.MS = window.MS || {};
   const PRODUCT = { name: 'MySociety', initials: 'MS' };
   MS.renderSignin = function () {
     const st = MS.si.step;
-    const langs = MS.LANGS.map(l => '<button class="btn btn-ghost" style="min-height:40px;padding:0 14px;color:#fff;border-color:#ffffff33' + (l.id === MS.lang ? ';background:#ffffff1a' : '') + '" data-act="lang" data-l="' + l.id + '" aria-pressed="' + (l.id === MS.lang) + '">' + esc(l.label) + '</button>').join('');
+    const langs = MS.LANGS.map(l => '<button class="btn btn-ghost lang-btn" style="min-height:40px;padding:0 14px" data-act="lang" data-l="' + l.id + '" aria-pressed="' + (l.id === MS.lang) + '">' + esc(l.label) + '</button>').join('');
     let card = '';
     if (st === 0) {
       card = '<button class="btn btn-primary" data-act="si-next">' + '<span class="dl-logo" style="width:28px;height:28px;font-size:11px;border-radius:7px">DL</span>Sign in with DigiLocker</button>' +
@@ -29,7 +29,7 @@ window.MS = window.MS || {};
     }
     return '<div class="signin enter"><div data-wake data-alpha="0.55" aria-hidden="true"></div><div class="signin-top">' + langs + '</div><div class="signin-body">' + U.crest(PRODUCT, 88) +
       '<div><h1>MySociety</h1><p class="lede" style="margin:12px auto 0">Every rupee, decision and vote of your society, open to every owner. Don’t trust us, check the record.</p></div>' +
-      '<div class="signin-card">' + card + '</div><p style="color:#f7edf399;font-size:var(--fs-xs);max-width:40ch">Demo build with fictional data. Please don’t enter real phone numbers, Aadhaar or PAN.</p></div></div>';
+      '<div class="signin-card">' + card + '</div><p style="color:var(--band-ink-2);font-size:var(--fs-xs);max-width:40ch">Demo build with fictional data. Please don’t enter real phone numbers, Aadhaar or PAN.</p></div></div>';
   };
 
   /* ---------- SOCIETIES ---------- */

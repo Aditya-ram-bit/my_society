@@ -3,23 +3,23 @@
 /* ============ Walk drawing: colours (KNOB) ============
    Default = on a page surface, light and dark. Inside the plum band it switches to gold on plum (below). */
 .walk {
-  --w-ink: light-dark(var(--plum-800), #d8b86e);
-  --w-wall: light-dark(#ffffff, #2c1b27);
-  --w-roof: light-dark(var(--plum-800), #d8b86e);
-  --w-door: light-dark(var(--plum-800), #160c14);
-  --w-stone: light-dark(#f0eae5, #3a2533);
-  --w-hill: light-dark(#ebe3dd, #2c1b27);
-  --w-win: light-dark(#f0eae5, #3a2533);
-  --w-lit: light-dark(var(--gold-200), #f2d58f);
-  --w-water: light-dark(#e6dcea, #33233a);
-  --w-leaf: light-dark(#e4e7d8, #2f2a22);
-  --w-route: light-dark(var(--plum-500), #e2b9d3);
-  --w-walker: light-dark(var(--gold-600), #f2d58f);
+  --w-ink: light-dark(var(--slate-800), #b0c4b1);
+  --w-wall: light-dark(#ffffff, #242c2d);
+  --w-roof: light-dark(var(--garnet), #edafb8);
+  --w-door: light-dark(var(--slate-800), #141a1b);
+  --w-stone: light-dark(#eeece7, #2e3738);
+  --w-hill: light-dark(#e9e7e0, #242c2d);
+  --w-win: light-dark(#eeece7, #2e3738);
+  --w-lit: light-dark(var(--blush-400), #edafb8);
+  --w-water: light-dark(#e3ece4, #22302a);
+  --w-leaf: light-dark(var(--sage-200), #26332d);
+  --w-route: light-dark(var(--garnet), #edafb8);
+  --w-walker: light-dark(var(--garnet), #edafb8);
   --w-label: var(--ink);
   --w-muted: var(--ink-2);
-  --w-hot: light-dark(var(--plum-500), #f2d58f);
-  --w-pin: light-dark(var(--plum-800), #d8b86e);
-  --w-pin-ink: light-dark(var(--gold-200), #160c14);
+  --w-hot: light-dark(var(--garnet), #edafb8);
+  --w-pin: light-dark(var(--slate-800), #b0c4b1);
+  --w-pin-ink: light-dark(#ffffff, #141a1b);
   --w-cloud: var(--surface);
   --w-cloud-line: var(--rule-2);
   --w-halo: var(--surface);
@@ -28,10 +28,11 @@
   font-family: var(--font-body);
 }
 .band .walk {
-  --w-ink: var(--gold-400); --w-wall: #4a1c3a; --w-roof: var(--gold-400); --w-door: var(--plum-900);
-  --w-stone: #3d1631; --w-hill: #45193a; --w-win: #5e2a4d; --w-lit: #f2d58f; --w-water: #5a2a4f; --w-leaf: #4d2140;
-  --w-route: var(--gold-200); --w-walker: #f2d58f; --w-label: #ffffff; --w-muted: var(--gold-200); --w-hot: #f2d58f;
-  --w-pin: var(--gold-400); --w-pin-ink: var(--plum-900); --w-cloud: #4a1c3a; --w-cloud-line: #c9a55a80; --w-halo: var(--band); --w-cross: #f26b5b;
+  --w-ink: light-dark(var(--slate-800), #b0c4b1); --w-wall: light-dark(#ffffffd9, #2a3833); --w-roof: var(--band-mark); --w-door: light-dark(var(--slate-800), #141a1b);
+  --w-stone: light-dark(var(--sage-200), #2a3833); --w-hill: light-dark(#c4d4c5, #26332d); --w-win: light-dark(var(--stone), #34413b); --w-lit: var(--blush-400);
+  --w-water: light-dark(#d4e2d8, #253530); --w-leaf: light-dark(#c4d4c5, #26332d);
+  --w-route: var(--band-mark); --w-walker: var(--band-mark); --w-label: var(--band-ink); --w-muted: var(--band-ink-2); --w-hot: var(--band-mark);
+  --w-pin: var(--band-mark); --w-pin-ink: light-dark(#ffffff, #141a1b); --w-cloud: light-dark(#ffffffcc, #2a3833); --w-cloud-line: light-dark(#8c979980, #8f9b9480); --w-halo: var(--band); --w-cross: light-dark(#c62828, #f08f80);
 }
 
 .walk .w-art { stroke: var(--w-ink); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }

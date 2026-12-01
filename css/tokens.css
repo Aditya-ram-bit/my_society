@@ -1,7 +1,7 @@
 /* VOICE   calm, formal, trustworthy: a society's record book, not a dashboard toy
    IDEA    the society's deed and ledger: a plum letterhead with a gold crest, every figure traceable to its paper
    PICTURE the plum band with the society crest; money as ruled ledger rows whose bars fill like ink
-   COLOUR  white / aubergine night ground, plum ink and fields, antique gold for marks of record
+   COLOUR  stone-white / slate night ground, sage fields, slate ink, blush money card, garnet for marks of record
    TYPE    Marcellus (inscriptional headings) + Hind / Hind Mysuru (body, covers Hindi and Kannada)
    LAYOUT  phone: plum band, overlapping panel, ruled rows, bottom tabs. Desktop: plum sidebar + 2 columns */
 
@@ -9,41 +9,62 @@
 :root {
   color-scheme: light dark;
 
-  /* --- Brand colours (KNOB) --- */
-  --plum-900: #2a0f23;           /* deepest plum: sidebar, band */
-  --plum-800: #3b1530;           /* primary brand */
-  --plum-700: #52203f;
-  --plum-500: #7d3a63;
-  --gold-600: #9a7430;           /* antique gold, text-safe on white */
-  --gold-400: #c9a55a;           /* gold for rings and marks */
-  --gold-200: #ead7a8;           /* gold on plum */
+  /* --- Brand colours (KNOB): "Earthy Tones", sage, blush and slate with a garnet accent --- */
+  --slate-900: #2e3839;          /* deepest slate: toasts, pressed states */
+  --slate-800: #4a5759;          /* primary brand: buttons, active tabs (7.5:1 on white) */
+  --slate-700: #6b7779;
+  --slate-500: #8c9799;
+  --sage-400:  #b0c4b1;          /* band and sidebar field */
+  --sage-200:  #dfe8df;
+  --blush-400: #edafb8;          /* soft accent fills */
+  --blush-200: #f7e1d7;          /* money card, chips */
+  --stone:     #dedbd2;          /* rules */
+  --garnet:    #832d46;          /* accent for text and marks: deepened from #edafb8, passes 4.5:1 on every surface */
+
+  /* Old names kept so existing rules keep working; they now point at the new palette */
+  --plum-900: var(--slate-900); --plum-800: var(--slate-800); --plum-700: var(--slate-700); --plum-500: var(--slate-500);
+  --gold-600: var(--garnet); --gold-400: var(--blush-400); --gold-200: var(--blush-200);
 
   /* --- Semantic colours, light / dark (KNOB) --- */
-  --bg:       light-dark(#f6f2ee, #160c14);   /* warm ivory, as in the Stitch screens */
-  --surface:  light-dark(#ffffff, #21131d);
-  --surface-2:light-dark(#f0eae5, #2c1b27);
-  --ink:      light-dark(#1f1219, #f4e9ef);
-  --ink-2:    light-dark(#5c4a55, #c9b3c1);
-  --ink-3:    light-dark(#86707f, #9d8696);
-  --rule:     light-dark(#ebe3dd, #3a2533);
-  --rule-2:   light-dark(#ddd1c9, #4c3243);
-  --brand:    light-dark(var(--plum-800), #e2b9d3);
-  --brand-ink:light-dark(#ffffff, #2a0f23);
-  --brand-fill: light-dark(var(--plum-800), #c98fb4);
-  --gold:     light-dark(var(--gold-600), #d8b86e);
-  --band:     light-dark(var(--plum-800), #2a1023);
-  --band-ink: #f7edf3;
+  --bg:       light-dark(#f6f5f2, #141a1b);   /* near-white stone, not cream */
+  --surface:  light-dark(#ffffff, #1c2324);
+  --surface-2:light-dark(#eeece7, #242c2d);
+  --ink:      light-dark(#212728, #eceeeb);
+  --ink-2:    light-dark(#445052, #b8c2bb);
+  --ink-3:    light-dark(#5c686a, #8f9b94);
+  --rule:     light-dark(#e9e7e0, #2e3738);
+  --rule-2:   light-dark(#dedbd2, #3a4546);
+  --brand:    light-dark(var(--slate-800), #b0c4b1);
+  --brand-ink:light-dark(#ffffff, #172022);
+  --brand-fill: light-dark(var(--slate-800), #b0c4b1);
+  --gold:     light-dark(var(--garnet), #edafb8);   /* accent text */
+
+  /* Coloured surfaces: band (phone header field), sidebar, money card (KNOB) */
+  --band:     light-dark(var(--sage-400), #1f2b26);
+  --band-ink: light-dark(#212728, #eceeeb);
+  --band-ink-2: light-dark(#445052, #b8c2bb);
+  --band-mark: light-dark(var(--garnet), #edafb8);
+  --side-bg:  light-dark(#eef1ec, #182120);
+  --side-ink: light-dark(#212728, #eceeeb);
+  --side-ink-2: light-dark(#445052, #b8c2bb);
+  --side-hover: light-dark(#21272810, #ffffff0d);
+  --side-current: light-dark(#ffffff, #ffffff14);
+  --hero-bg:  light-dark(var(--blush-200), #3a2a2e);
+  --hero-bg-2:light-dark(#fbede7, #2f2326);
+  --hero-ink: light-dark(#212728, #eceeeb);
+  --hero-ink-2: light-dark(#445052, #c9bcbf);
+  --hero-mark: light-dark(var(--garnet), #edafb8);
 
   --ok:       light-dark(#2f6b4f, #7fcaa4);
   --ok-bg:    light-dark(#e7f2ec, #17291f);
   --warn:     light-dark(#8a5a00, #e6bd62);
   --warn-bg:  light-dark(#f8ebc9, #2e2412);
-  --gold-chip:light-dark(#f6e6bd, #3a2d12);   /* gold pill background (FY chip, role badges) */
-  --gold-chip-ink: light-dark(#6e5112, #ead7a8);
+  --gold-chip:light-dark(var(--blush-200), #3a2a2e);   /* accent pill background (FY chip, role badges) */
+  --gold-chip-ink: light-dark(var(--garnet), #f7e1d7);
   --bad:      light-dark(#b3261e, #f08f80);
   --bad-bg:   light-dark(#fdeceb, #34171a);
-  --bad-strip:light-dark(#d9534f, #8f2a26);   /* anomaly card header */
-  --info-bg:  light-dark(#f3ecf6, #2a1b30);
+  --bad-strip:light-dark(#d9534f, #8f2a26);
+  --info-bg:  light-dark(#eef3ee, #22302a);
 
   /* --- Type (KNOB) --- */
   --font-display: "Playfair Display", "Hind", Georgia, serif;   /* KNOB: was Marcellus; swap back here */
@@ -63,8 +84,8 @@
   --r-sm: 10px; --r-md: 18px; --r-lg: 24px; --r-pill: 999px;   /* KNOB: card roundness */
 
   /* --- Elevation: thin and tinted, never grey blobs --- */
-  --lift: 0 1px 2px light-dark(#2a0f230f, #00000040), 0 14px 30px -20px light-dark(#2a0f234d, #000000aa);
-  --card-shadow: 0 1px 2px light-dark(#2a0f230d, #00000033), 0 10px 26px -20px light-dark(#2a0f2340, #00000099);   /* KNOB: card depth */
+  --lift: 0 1px 2px light-dark(#2127280f, #00000040), 0 14px 30px -20px light-dark(#2127284d, #000000aa);
+  --card-shadow: none;   /* KNOB: card depth. Cards sit flat on rules; only floating things (Ask, sheets, toasts) get --lift */
 
   /* --- Motion: soothing, slow-in slow-out (KNOB) --- */
   --ease-out: cubic-bezier(.22, .61, .36, 1);
