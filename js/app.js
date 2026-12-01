@@ -44,13 +44,14 @@ window.MS = window.MS || {};
       '<div class="main-col"><header class="top" id="top"><div class="top-main"><button class="top-soc eyebrow" data-act="soc-sheet" aria-label="Switch society">' + I('shield') + esc(soc.name) + '</button>' +
       '<div class="top-row"><div class="top-title" id="top-title"></div>' + (r === 'owner' ? '' : '<span class="pill-role">' + esc(MS.ROLES[r].label) + '</span>') + '</div>' +
       '<div class="top-meta">' + I('today') + '<span>' + fyLabel() + '</span></div></div>' +
+      '<button class="ask-bar" id="askbar" data-act="go-ask">' + I('search') + '<span>' + esc(t('ask.ph')) + '</span></button>' +
       '<div class="top-acts">' + (['owner', 'tenant'].includes(r) ? '<a class="sos-btn" href="#neighbourhood" aria-label="' + esc(t('home.sos')) + '">SOS</a>' : '') + '<button class="icon-btn" data-act="lang-sheet" aria-label="' + esc(t('more.lang')) + '">' + I('globe') + '</button>' +
       '<button class="icon-btn" data-act="theme-toggle" aria-label="' + (isDark() ? 'Switch to light mode' : 'Switch to dark mode') + '">' + I(isDark() ? 'sun' : 'moon') + '</button>' +
       '<button class="icon-btn bell" data-act="notes" aria-label="Notifications">' + I('bell') + (notes().length ? '<span class="dot">' + Math.min(9, notes().length) + '</span>' : '') + '</button>' +
       '<button class="me" data-act="go-more" aria-label="Profile and settings">' + I('users').replace('<svg', '<svg width="20" height="20"') + '</button></div></header>' +
       '<main id="view" tabindex="-1"></main></div>' +
       '<nav class="tabs" aria-label="Sections">' + nav.tabs.map(k => '<a href="#' + k + '" data-nav="' + k + '">' + I(LABEL[k][1]) + '<span>' + esc(label(k)) + '</span>' + b(k) + '</a>').join('') + '</nav>' +
-      '<button class="fab" data-act="go-ask" id="fab">' + I('chat') + '<span>' + esc(t('nav.assistant')) + '</span></button>';
+      '';
   }
 
   /* Is the app showing its dark look right now? */
@@ -122,7 +123,7 @@ window.MS = window.MS || {};
     const map = { bill: 'bills', proposal: 'proposals', 'proposal-new': 'proposals', meeting: 'meetings', live: 'meetings', console: 'meetings', doc: 'documents', notice: 'notices', 'notice-new': 'notices', society: 'society' };
     const cur = map[navKey] || navKey;
     document.querySelectorAll('[data-nav]').forEach(a => a.toggleAttribute('aria-current', false) || (a.dataset.nav === cur && a.setAttribute('aria-current', 'page')));
-    $('#fab').hidden = res.name === 'assistant' || MS.session.role === 'team';
+    const ab = $('#askbar'); if (ab) ab.hidden = res.name === 'assistant' || MS.session.role === 'team';
     if (hash !== lastHash) { window.scrollTo(0, 0); if (lastHash !== null) view.focus({ preventScroll: true }); }
     lastHash = hash;
     afterPaint(view);

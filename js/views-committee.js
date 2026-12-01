@@ -39,17 +39,23 @@ window.MS = window.MS || {};
         chair: [['proposal-new', 'vote', 'New proposal', 'Put a decision to owners'], [nx ? 'console-' + nx.id : 'meetings', 'users', 'Meeting console', nx ? U.date(nx.when, { day: 'numeric', month: 'short' }) : 'No meeting scheduled'], ['proposals', 'vote', 'Proposals', 'Turnout so far'], ['money', 'money', 'Society money', 'What owners see']],
         office: [['upload', 'upload', 'Upload a bill', 'Checked before it reaches the treasurer'], ['upload', 'doc', 'Upload a document', 'Linked to a flat or the society'], ['documents', 'doc', 'Documents', 'Find a flat’s papers'], ['notices', 'megaphone', 'Notices', 'What owners have been told']]
       }[r] || [];
-      const attention = [];
-      if (r === 'treasurer' || r === 'chair') fl.forEach(b => attention.push('<a class="row" href="#bill-' + b.id + '"><div class="row-ico" style="color:var(--bad);background:var(--bad-bg)">' + I('flag') + '</div><div class="row-main"><b>' + esc(b.vendor) + ', ' + U.inr(b.amount) + '</b><small>' + esc(b.flag.title) + '</small></div>' + I('chev', 'chev') + '</a>'));
-      if (r === 'secretary' || r === 'chair') oq.forEach(x => { const mt = S.registerMatch(x); attention.push('<a class="row" href="#owners"><div class="row-ico">' + I('users') + '</div><div class="row-main"><b>' + esc(x.name) + ', flat ' + esc(x.flat) + '</b><small>' + (mt.ok ? 'Matches the register' : 'Does not match the register') + '</small></div>' + I('chev', 'chev') + '</a>'); });
-      if ((r === 'secretary' || r === 'chair') && !MS.media.has(soc.photos && soc.photos.cover)) attention.unshift('<a class="row" href="#society-' + soc.id + '"><div class="row-ico">' + I('upload') + '</div><div class="row-main"><b>Add photos of the society</b><small>Owners abroad see their building on the home screen</small></div>' + I('chev', 'chev') + '</a>');
-      if (r === 'office') q.forEach(b => attention.push('<a class="row" href="#bill-' + b.id + '"><div class="row-ico">' + I('bill') + '</div><div class="row-main"><b>' + esc(b.vendor) + '</b><small>With the treasurer since ' + esc(U.date(b.date)) + '</small></div><span class="num">' + U.inr(b.amount) + '</span></a>'));
+      // One to-do list, soonest first. Items waiting on this person now come before anything with a date.
+      const todo = [], days = (d) => Math.round((new Date(d) - new Date()) / 864e5);
+      const add = (href, title, sub, due, urgent) => todo.push({ href, title, sub, due, urgent });
+      if (r === 'treasurer' || r === 'chair') fl.forEach(b => add('bill-' + b.id, b.vendor + ', ' + U.inr(b.amount), MS.plainFlag(b.flag), null, true));
+      if (r === 'treasurer') { const n = q.length - fl.length; if (n) add('bills', n + ' routine bill' + (n === 1 ? '' : 's') + ' to approve', 'Within the usual range', null, false); }
+      if (r === 'secretary' || r === 'chair') oq.forEach(x => { const mt = S.registerMatch(x); add('owners', x.name + ', flat ' + x.flat, (mt.ok ? 'Matches the owner register' : 'Does not match the register: check the papers') + '. Waiting since ' + U.date(x.at, { day: 'numeric', month: 'short' }), null, !mt.ok); });
+      if (r === 'office') q.forEach(b => add('bill-' + b.id, b.vendor + ', ' + U.inr(b.amount), 'With the treasurer since ' + U.date(b.date, { day: 'numeric', month: 'short' }), null, false));
+      if (r !== 'treasurer') L.forEach(l => add('doc-' + l.doc.id, 'Renew: ' + l.doc.title, 'Valid until ' + U.date(l.doc.expires), l.doc.expires, l.days < 60));
+      if (nx) add(r === 'chair' ? 'console-' + nx.id : 'meeting-' + nx.id, nx.title, U.dateTime(nx.when), nx.when, false);
+      if ((r === 'secretary' || r === 'chair') && !MS.media.has(soc.photos && soc.photos.cover)) add('society-' + soc.id, 'Add photos of the society', 'Owners abroad see their building on the home screen', '9999-12-31', false);
+      todo.sort((x, y) => (x.due ? 1 : 0) - (y.due ? 1 : 0) || (y.urgent - x.urgent) || String(x.due).localeCompare(String(y.due)));
+      const when = (it) => !it.due ? 'Now' : it.due.startsWith('9999') ? 'Any time' : (d => d <= 0 ? 'Today' : d === 1 ? 'Tomorrow' : d < 21 ? 'In ' + d + ' days' : U.date(it.due, { day: 'numeric', month: 'short' }))(days(it.due));
+      const list = todo.map(it => '<a class="todo' + (it.urgent ? ' urgent' : '') + '" href="#' + it.href + '"><span class="when">' + esc(when(it)) + '</span><span class="what"><b>' + esc(it.title) + '</b><small>' + esc(it.sub) + '</small></span><span class="go" aria-hidden="true">' + I('chev') + '</span></a>').join('');
       return '<div class="page">' + U.head('Today', esc(soc.name) + '. ' + esc(MS.ROLES[r].label) + ' view, ' + esc(S.person(soc, r)) + '.') +
-        '<div class="actions" style="margin-bottom:24px">' + A.map(a => '<a class="action" href="#' + a[0] + '">' + I(a[1]) + '<b>' + esc(a[2]) + '</b><small>' + esc(a[3]) + '</small></a>').join('') + '</div>' +
-        '<div class="today-grid"><section class="panel"><div class="panel-h"><h2>Needs your attention</h2></div><div class="rows">' + (attention.length ? attention.join('') : U.empty('check', 'All clear', 'Nothing is waiting for you right now.')) + '</div></section>' +
-        '<div class="stack"><section class="panel"><div class="panel-h"><h2>Licence renewals</h2></div><div class="rows">' + (L.length ? L.map(l => '<a class="row" href="#doc-' + l.doc.id + '"><div class="row-main"><b>' + esc(l.doc.title) + '</b><small>Valid until ' + esc(U.date(l.doc.expires)) + '</small></div><span class="due-days" style="color:' + (l.days < 60 ? 'var(--bad)' : 'var(--ink-2)') + '">' + l.days + ' days</span></a>').join('') : U.empty('check', 'Nothing due soon', 'Renewals due in the next four months show here.')) + '</div></section>' +
-        (nx ? '<section class="panel"><div class="panel-h"><h2>Next meeting</h2></div><a class="row" href="#meeting-' + nx.id + '"><div class="row-main"><b>' + esc(nx.title) + '</b><small>' + esc(U.dateTime(nx.when)) + '</small></div>' + I('chev', 'chev') + '</a></section>' : '') +
-        '</div></div></div>';
+        '<section class="panel pad todo-panel"><h2>To do, soonest first</h2>' + (todo.length ? '<nav class="todos">' + list + '</nav>' : U.empty('check', 'All clear', 'Nothing is waiting for you right now.')) + '</section>' +
+        (A.length ? '<nav class="shortcuts" aria-label="Shortcuts">' + A.map(a => '<a class="btn btn-ghost btn-sm" href="#' + a[0] + '">' + esc(a[2]) + '</a>').join('') + '</nav>' : '') +
+        '</div>';
     }
   };
 

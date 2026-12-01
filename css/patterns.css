@@ -221,3 +221,28 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .rows .row-ico:not([style]) { display: none; }          /* icon tiles in plain lists; coloured status tiles stay */
 @media (min-width: 900px) { .top-soc { display: none; } }   /* the sidebar already names the society */
 .app[data-band="1"] .top .top-soc { display: none; }      /* the band names it on home */
+
+/* ---------- Ask lives in the header as a search-style bar, not a floating chat bubble ---------- */
+.ask-bar { display: flex; align-items: center; gap: var(--s2); flex: 0 1 380px; min-width: 0; height: 40px; margin-top: 4px; padding: 0 14px; border: 1px solid var(--rule-2); border-radius: var(--r-sm); background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: text; }
+.ask-bar svg { width: 18px; height: 18px; flex: none; color: var(--ink-3); }
+.ask-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask-bar:hover { border-color: var(--ink-3); }
+.app[data-band="1"] .top .ask-bar { background: light-dark(#ffffffcc, var(--surface)); border-color: transparent; }
+@media (max-width: 899px) {
+  .top { flex-wrap: wrap; }
+  .ask-bar { order: 3; flex: 1 1 100%; margin: 2px 0 4px; }
+}
+
+/* ---------- Today: one to-do list, soonest first ---------- */
+.todo-panel { max-width: 860px; }
+.todos { display: grid; margin-top: var(--s3); }
+.todo { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: var(--s3); align-items: center; padding: 14px 0; border-top: 1px solid var(--rule); color: inherit; text-decoration: none; }
+.todo:first-child { border-top: 0; }
+.todo .when { color: var(--ink-2); font-size: var(--fs-sm); }
+.todo.urgent .when { color: var(--gold); font-weight: 600; }
+.todo b { display: block; font-weight: 600; }
+.todo small { display: block; color: var(--ink-2); font-size: var(--fs-sm); }
+.todo .go { color: var(--ink-3); } .todo .go svg { width: 18px; height: 18px; }
+.todo:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.shortcuts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+@media (max-width: 600px) { .todo { grid-template-columns: minmax(0, 1fr) auto; } .todo .when { grid-column: 1 / -1; } }
