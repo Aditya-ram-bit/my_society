@@ -186,3 +186,31 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .money-sentence .sub { margin-top: var(--s3); color: var(--hero-ink-2); font-size: var(--fs-sm); }
 .sos-btn { display: inline-grid; place-items: center; height: 32px; padding: 0 10px; margin-right: 4px; border-radius: var(--r-sm); background: var(--bad); color: #fff; font-weight: 700; font-size: 0.8125rem; letter-spacing: .04em; text-decoration: none; }
 @media (max-width: 899px) { .home .wide-only { display: none; } }
+
+/* ---------- Treasurer bill queue: a table, not cards ---------- */
+.q-panel { margin-top: var(--s4); overflow: hidden; }
+.q-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.q-table th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 12px var(--s4); border-bottom: 1px solid var(--rule-2); }
+.q-table td { padding: 14px var(--s4); border-bottom: 1px solid var(--rule); vertical-align: top; }
+.q-table tr:last-child td { border-bottom: 0; }
+.q-table .r { text-align: right; }
+.q-table td small { display: block; color: var(--ink-2); font-size: var(--fs-xs); margin-top: 2px; }
+.q-table td a { color: inherit; text-decoration: none; }
+.q-table td a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.q-table tr.q-flag { background: color-mix(in srgb, var(--bad-bg) 55%, transparent); }
+.q-bad { color: var(--bad); font-weight: 700; }
+.q-dec { white-space: nowrap; }
+.q-acts { display: flex; gap: var(--s2); justify-content: flex-end; }
+.btn-sm { min-height: 36px; padding: 0 14px; font-size: var(--fs-sm); }
+.q-ok { color: var(--ok); font-weight: 600; } .q-hold { color: var(--warn); font-weight: 600; }
+@media (max-width: 760px) {
+  .q-table thead { display: none; }
+  .q-table, .q-table tbody, .q-table tr, .q-table td { display: block; }
+  .q-table tr { padding: var(--s3) var(--s4); border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: 1fr auto; gap: 4px var(--s3); }
+  .q-table td { padding: 0; border: 0; }
+  .q-table td[data-label="Bill"] { grid-column: 1; }
+  .q-table td[data-label="Amount"] { grid-column: 2; grid-row: 1; }
+  .q-table td[data-label="Usual"] { display: none; }
+  .q-table td[data-label="Check"], .q-table td[data-label="Decision"] { grid-column: 1 / -1; }
+  .q-acts { justify-content: stretch; margin-top: 6px; } .q-acts .btn { flex: 1; }
+}

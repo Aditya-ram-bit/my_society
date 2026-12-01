@@ -66,7 +66,7 @@ window.MS = window.MS || {};
     let decided = '';
     if (b.status !== 'pending') { const d = S.decisionsFor(b.id).slice(-1)[0]; decided = '<div class="acard-done" style="' + (b.status === 'hold' ? 'color:var(--warn)' : 'color:var(--ok)') + '">' + I(b.status === 'hold' ? 'pause' : 'check') + '<span>' + (b.status === 'hold' ? 'On hold' : 'Approved') + (d ? ' by ' + esc(d.by.split(',')[0]) + ', ' + esc(U.dateTime(d.at)) : '') + (d && d.note ? '. “' + esc(d.note) + '”' : '') + '</span></div>'; }
     return '<article class="acard' + (flagged ? ' flagged' : '') + '">' +
-      (flagged ? '<header class="acard-strip">' + I('flag') + 'Anomaly flag · Bill check<span class="tag">Priority ' + rank + '</span></header>' : '') +
+      (flagged ? '<header class="acard-strip">' + I('flag') + 'Needs a second look</header>' : '') +
       '<div class="acard-body"><div class="acard-top"><div><span class="eyebrow">' + esc(U.cat(b.cat)) + '</span><h3>' + esc(b.vendor) + '</h3><small>' + esc(b.lines[0][0]) + '</small></div><div class="pay"><small>Payable</small><b class="num">' + U.inr(b.amount) + '</b></div></div>' +
       (flagged ? '<div class="callout bad">' + I('info') + '<div><b>' + esc(b.flag.title) + '</b><p>' + esc(b.flag.detail) + '</p></div></div>'
         : b.status === 'pending' ? '<div class="callout ok">' + I('check') + '<div><b>Within the usual range</b><p>' + (ratio ? ratio.toFixed(1) + ' times the 3-month average of ' + U.inr(b.hist[1]) + '.' : 'No earlier bills to compare with.') + '</p></div></div>' : '') +
@@ -75,6 +75,23 @@ window.MS = window.MS || {};
       (b.status === 'pending' ? (isT ? '<div class="acard-actions"><button class="btn btn-soft" data-act="decide" data-id="' + b.id + '" data-a="hold">' + I('pause') + 'On hold</button><button class="btn btn-primary" data-act="decide" data-id="' + b.id + '" data-a="approve">' + I('check') + 'Approve ' + U.inr(b.amount) + '</button></div>' : '<p class="faint">Waiting for the treasurer.</p>') : decided) +
       '</div></article>';
   };
+  // One row per bill: who, how much, what is usual, what the check found, and the decision.
+  // Red is used only for the amount in question; the reason is one plain line.
+  MS.billRow = (b) => {
+    const isT = role() === 'treasurer', flagged = b.flag && b.status === 'pending';
+    const usual = b.hist && b.hist[1] ? U.inr(b.hist[1]) : '—';
+    const check = flagged ? '<b>' + esc(MS.plainFlag(b.flag)) + '</b>' : b.status === 'pending' ? '<span class="muted">' + (b.hist && b.hist[1] ? 'Within the usual range' : 'Nothing earlier to compare with') + '</span>' : '';
+    let act;
+    if (b.status === 'pending') act = isT ? '<div class="q-acts"><button class="btn btn-ghost btn-sm" data-act="decide" data-id="' + b.id + '" data-a="hold">Hold</button><button class="btn btn-primary btn-sm" data-act="decide" data-id="' + b.id + '" data-a="approve">Approve</button></div>' : '<span class="muted">Waiting for the treasurer</span>';
+    else { const d = S.decisionsFor(b.id).slice(-1)[0]; act = '<span class="' + (b.status === 'hold' ? 'q-hold' : 'q-ok') + '">' + (b.status === 'hold' ? 'On hold' : 'Approved') + '</span>' + (d ? '<small>' + esc(d.by.split(',')[0]) + ', ' + esc(U.date(d.at, { day: 'numeric', month: 'short' })) + '</small>' : ''); }
+    return '<tr class="' + (flagged ? 'q-flag' : '') + '"><td data-label="Bill"><a href="#bill-' + b.id + '"><b>' + esc(b.vendor) + '</b></a><small>' + esc(U.cat(b.cat)) + '. Invoice ' + esc(b.inv) + ', received ' + esc(U.date(b.date, { day: 'numeric', month: 'short' })) + '</small></td>' +
+      '<td data-label="Amount" class="num r">' + (flagged ? '<span class="q-bad">' + U.inr(b.amount) + '</span><small>Expected ' + U.inr(b.flag.expected) + '</small>' : U.inr(b.amount)) + '</td>' +
+      '<td data-label="Usual" class="num r muted">' + usual + '</td>' +
+      '<td data-label="Check">' + check + '</td>' +
+      '<td data-label="Decision" class="q-dec">' + act + '</td></tr>';
+  };
+  // Short, plain reasons for the queue; the full explanation stays on the bill page.
+  MS.plainFlag = (f) => ({ attendance: 'More shifts billed than the attendance register shows', jump: 'About double the usual amount', advance: 'The advance already paid was not deducted' })[f.kind] || f.title;
   R.bills = {
     title: () => 'Bill queue',
     render() {
@@ -85,11 +102,12 @@ window.MS = window.MS || {};
       const list = (f === 'review' ? flagged : f === 'routine' ? routine : f === 'decided' ? decided : q).slice().sort((x, y) => f === 'decided' ? 0 : rank(x) - rank(y));
       const total = q.reduce((s, b) => s + b.amount, 0);
       const pill = (k, label, n) => '<button aria-pressed="' + (f === k) + '" data-act="billfilter" data-k="' + k + '">' + label + ' <span class="n">' + n + '</span></button>';
-      return '<div class="page"><div class="pg-head"><span class="eyebrow">' + I('building') + 'Pending clearances</span><h1>Treasurer approval queue</h1><p class="lede">Check each bill’s comparison, contract and attachment before approving payment. The assistant flags; you decide.</p></div>' +
+      const lede = q.length ? q.length + ' bill' + (q.length === 1 ? '' : 's') + ' worth ' + U.inr(total) + ' ' + (q.length === 1 ? 'is' : 'are') + ' waiting for ' + (role() === 'treasurer' ? 'you' : 'the treasurer') + '. ' + (flagged.length ? flagged.length + ' need' + (flagged.length === 1 ? 's' : '') + ' a second look.' : 'None look unusual.') : 'Nothing is waiting.';
+      return '<div class="page"><div class="pg-head"><h1>Bill queue</h1><p class="lede">' + esc(lede) + ' Open a bill to see its comparison, contract and scan. The check only flags; you decide.</p></div>' +
         (role() === 'office' ? '<a class="btn btn-primary" style="margin-bottom:16px" href="#upload">' + I('upload') + 'Upload a bill</a>' : '') +
-        '<section class="panel sumcard"><div class="row1"><div><small>Queue total · ' + q.length + ' bill' + (q.length === 1 ? '' : 's') + ' awaiting action</small><span class="big num">' + U.inr(total) + '</span><span>payable</span></div>' + (flagged.length ? '<span class="tag bad">' + I('flag') + flagged.length + ' anomal' + (flagged.length === 1 ? 'y' : 'ies') + ' detected</span>' : '<span class="tag ok">' + I('check') + 'No anomalies</span>') + '</div>' +
-        '<div class="fpills" role="group" aria-label="Filter bills">' + pill('all', 'All', q.length) + pill('review', 'Needs review', flagged.length) + pill('routine', 'Routine', routine.length) + pill('decided', 'Decided', decided.length) + '</div></section>' +
-        '<div class="acards" style="margin-top:20px">' + (list.length ? list.map(b => MS.billCard(b, pr.indexOf(b.id) + 1)).join('') : '<div class="panel">' + U.empty('check', f === 'decided' ? 'No decisions yet' : 'Nothing waiting here', f === 'decided' ? 'Approved and held bills appear here.' : 'New bills from the office appear here after their automatic check.') + '</div>') + '</div></div>';
+        '<div class="fpills" role="group" aria-label="Filter bills">' + pill('all', 'Waiting', q.length) + pill('review', 'Second look', flagged.length) + pill('routine', 'Routine', routine.length) + pill('decided', 'Decided', decided.length) + '</div>' +
+        (list.length ? '<div class="panel q-panel"><table class="q-table"><thead><tr><th>Bill</th><th class="r">Amount</th><th class="r">Usual</th><th>Check</th><th>' + (f === 'decided' ? 'Decision' : '') + '</th></tr></thead><tbody>' + list.map(MS.billRow).join('') + '</tbody></table></div>'
+          : '<div class="panel">' + U.empty('check', f === 'decided' ? 'No decisions yet' : 'Nothing waiting here', f === 'decided' ? 'Approved and held bills appear here.' : 'New bills from the office appear here after their automatic check.') + '</div>') + '</div>';
     }
   };
 
