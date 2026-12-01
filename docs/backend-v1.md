@@ -1,0 +1,176 @@
+# MySociety v1 backend: committee handover, UPI and the tamper-evident log
+
+Written 1 Dec 2026 for the 2 Jan 2027 pitch. All data is fictional. Legal and tax points are not legal advice; confirm them with a professional.
+
+## 1. Decisions (Aditya, 1 Dec 2026)
+
+| Topic | Decision |
+|---|---|
+| Who starts a handover | The newly elected person for that post. |
+| Approval layer | Every other sitting committee member must approve (unanimous). The two people in the handover do not vote on it. |
+| Codes | Each person gets their own one-time code (8 characters, e.g. `K7QM-4XPT`) on their own phone. The handover completes only when both the outgoing and the incoming holder have entered their codes. |
+| Lost code or emergency | MySociety issues a **new** code; the old one stops working. Any MySociety action needs one team member to ask and a different team member to approve, and the whole committee is told. |
+| Objection or silence | An objection, or no answer within 7 days, sends the handover to MySociety, who check the election documents and either resolve or cancel it. |
+| UPI | In version 1. Residents pay the society's own UPI ID; money never passes through MySociety. The app records the UTR and the accountant matches it to the bank statement. No payment gateway yet. |
+| What "transfer" means | No data moves. Documents belong to the society. The handover changes who holds the post, and the app's permissions follow the post. Bank signatories change at the bank. |
+
+## 2. Architecture decision (ADR-001)
+
+**Status:** Accepted. **Deciders:** Aditya and team.
+
+**Context.** The demo stores everything in the browser. The pitch needs a real backend to show how sign-in, permissions, the committee handover and payments work, and why residents can trust the records. The team has 4½ weeks, front-end skills and no backend staff.
+
+**Decision.** Supabase (Postgres, phone sign-in, file storage) in the Mumbai region. The browser can **read** what the read rules allow and can **change** data only by calling named database actions (`record_election`, `decide_handover`, `submit_utr`, ...). Each action checks who is calling, writes the change and adds an entry to a hash-chained audit log in the same transaction.
+
+| | A: Supabase, actions only (chosen) | B: Supabase with table-level write rules | C: Blockchain ledger |
+|---|---|---|---|
+| Complexity | Medium | Low at first, high to keep safe | High |
+| Cost | Free plan for the demo | Free | Node or chain fees |
+| Security story | Every change is one checked function and one log entry | Rules spread over many tables; easy to miss a hole | Strong tamper evidence, but MySociety's ability to issue new codes means it is not trustless anyway |
+| Fit with the code | `MS.act.*` maps one to one onto actions | Needs client-side business rules | Poor |
+
+**Why not a blockchain.** A chain's value is that no single party can rewrite or override it. MySociety must be able to issue new codes and resolve disputes, so the system is centrally governed by design. What the pitch needs from "blockchain" is tamper evidence: that is what the hash-chained log gives. Each entry stores the fingerprint (SHA-256) of the entry before it, so editing, deleting or reordering any past entry breaks the chain, and `verify_audit_chain` finds the break. The log and the books are append-only (database triggers refuse edits; corrections are reversal entries).
+
+**Known limit.** Whoever controls the database could rewrite the whole chain from some point onwards. Mitigation for later: print the latest fingerprint on each monthly statement or notice, so owners hold copies and a rewrite would not match.
+
+**Consequences.** Easier: a clear security story, the front end stays plain JS, one place to audit. Harder: every new feature needs an action function. Revisit: amounts are whole rupees (move to paise before real money), SMS needs DLT registration, a payment gateway would replace manual matching.
+
+## 3. The project
+
+| | |
+|---|---|
+| Supabase project | `mysociety-demo`, ref `tjmgdptsiqpuqwwncklt`, region ap-south-1 (Mumbai), free plan |
+| URL | `https://tjmgdptsiqpuqwwncklt.supabase.co` |
+| Browser key (safe to ship) | `sb_publishable_Vu5zl7EQm0nmEPxcjoAfqw_RuBgDsBw` |
+| Never in the repo or browser | the service-role (secret) key and the database password |
+
+Anonymous visitors can call nothing and read nothing. Signed-in users read through row-level rules and write only through actions.
+
+## 4. Demo people (test phone numbers, no SMS is sent)
+
+Set up once in the Supabase dashboard, Authentication, Sign In / Providers, Phone:
+
+1. Turn on the Phone provider and choose Twilio with placeholder values. Supabase requires an SMS provider even though it sends nothing to test numbers.
+2. In Test Phone Numbers and OTPs, paste:
+   `919000000001=123456,919000000002=123456,919000000003=123456,919000000004=123456,919000000005=123456,919000000006=123456,919000000007=123456,919000000008=123456,919000000009=123456,919000000010=123456,919000000011=123456,919000000091=123456,919000000092=123456`
+3. Set Test OTPs Valid Until to 31 January 2027, so they stop working after the pitch. Anyone who knows a test number and its code can sign in as that person.
+
+On first sign-in the database matches the phone number to the member list and links the account. In the app, send the number as `+919000000001`.
+
+| Phone | Person | Role in the demo |
+|---|---|---|
+| 919000000001 | Meera Kulkarni | Owner, B-304. Pays her January to March bill by UPI. |
+| 919000000002 | K. Murthy | Outgoing President |
+| 919000000003 | Anita D'Souza | Vice President (approved the handover) |
+| 919000000004 | R. Hegde | Outgoing Secretary |
+| 919000000005 | S. Narayan | Treasurer (approves bills) |
+| 919000000006 | Vivek Iyer | Joint Secretary. His UPI payment waits for the bank statement. |
+| 919000000007 | Sunita Pai | Committee member. The last approval the President handover needs. |
+| 919000000008 | Rohan Mehta | Newly elected President |
+| 919000000009 | Kavya Menon | Newly elected Secretary (can start her handover live) |
+| 919000000010 | Lakshmi Rao | Accountant (imports the bank statement, matches payments) |
+| 919000000011 | Rahul Shetty | Tenant, A-1203 |
+| 919000000091 | Priya Nair | MySociety team |
+| 919000000092 | Arjun Sen | MySociety team (the second approver) |
+
+Any other number signs in but lands in `access_requests` for the committee, as in the brief.
+
+## 5. The demo scenario (rebuilt by `demo_reset()`)
+
+- An election was held 3 days ago and recorded by Rohan Mehta.
+- **President handover**, K. Murthy to Rohan Mehta: started yesterday, 4 of 5 approvals in, Sunita Pai still to approve. Sign in as Sunita, approve, and both codes are issued.
+- **Secretary handover**, R. Hegde to Kavya Menon: not started. Sign in as Kavya to start it.
+- **UPI**, January to March 2027 bills issued for all 460 flats:
+  - A-605 (₹11,700) and D-903 (₹9,788): matched, with receipts.
+  - E-108 (₹6,750): waiting for the bank statement. Importing `demo/bank-statement-dec-2026.csv` matches it automatically.
+  - D-101 (₹8,550): the bank shows ₹8,500, so it does not match automatically. The accountant has to reject it or ask.
+  - B-304 (Meera, ₹11,700): unpaid. Pay it live.
+
+The MySociety team can call `demo_reset()` before each rehearsal. The audit log is never reset; the reset itself is logged.
+
+## 6. Tables (read-only from the browser)
+
+`societies`, `flats`, `profiles` (names), `profile_contacts` (phones, visible to self, the committee and MySociety only), `memberships`, `committee_posts`, `society_staff`, `platform_staff`, `access_requests`, `elections`, `election_results`, `handovers`, `handover_approvals`, `staff_requests`, `notifications`, `month_summaries`, `bills`, `bill_decisions`, `dues`, `payments`, `bank_lines`, `ledger_entries`, `audit_log`.
+
+No read access at all: `handover_codes` (only fingerprints of codes) and `code_inbox` (the demo stand-in for the SMS).
+
+Who reads what, briefly: members read their society's records, committee, bills, ledger, handovers and audit log. Residents see only their own flat's dues and payments. The committee and finance roles see all dues, payments and bank lines. Phone numbers are never visible to other residents.
+
+Storage bucket `society-docs` (private), one folder per society (`vv/...`). Members may upload election results into `vv/elections/`.
+
+## 7. Actions (call with `supabase.rpc(name, args)`)
+
+| Action | Who | Args | Returns |
+|---|---|---|---|
+| `my_context` | anyone signed in | none | `{profile, flats[], posts[], staff[], mysociety_team, access_request_pending}`; use it to pick the role and home screen |
+| `record_election` | a newly elected owner | `p_society, p_held_on, p_results [{post, profile_id}], p_doc_path` | election id |
+| `start_handover` | the person elected to that post | `p_election, p_post` | handover id |
+| `decide_handover` | each approver | `p_handover, p_approve, p_reason` (reason required to object) | `awaiting_approvals`, `awaiting_codes` or `escalated` |
+| `handover_status` | members | `p_handover` | everything the handover screen needs, incl. `me.role` and `me.code` (`unopened`, `opened`, `confirmed`, `expired`, `locked`) |
+| `reveal_my_code` | outgoing or incoming holder | `p_handover` | the code, **once**; afterwards only its fingerprint exists |
+| `confirm_handover` | outgoing or incoming holder | `p_handover, p_code` | `{ok, message, complete, tries_left, locked}`; 5 wrong tries locks the code |
+| `staff_request` | MySociety team | `p_kind` (`new_code`, `resolve_escalation`, `confirm_for_party`, `cancel_handover`), `p_handover, p_profile, p_reason` | request id |
+| `staff_decide` | a **different** MySociety team member | `p_request, p_approve, p_note` | `done` or `rejected`; the committee is notified |
+| `start_upi_payment` | owner or tenant of the flat | `p_due` | `{payment_id, ref, amount, vpa, payee, note}` |
+| `submit_utr` | the payer | `p_payment, p_utr` (12 digits) | `{status}`: `awaiting_match` or `matched` |
+| `import_bank_lines` | treasurer or accountant | `p_society, p_lines [{date, amount, utr, narration}]` | `{imported, skipped, matched, amount_differs}` |
+| `match_payment` | treasurer or accountant | `p_payment, p_line` | `matched`; refuses if amounts differ |
+| `reject_payment` | treasurer or accountant | `p_payment, p_reason` | `rejected`; payer is notified |
+| `decide_bill` | treasurer | `p_bill, p_act` (`approve` / `hold`), `p_note` (required to hold) | new status; approval posts a ledger entry |
+| `reverse_ledger_entry` | treasurer | `p_entry, p_reason` | reversal entry id |
+| `verify_audit_chain` | members | `p_society` | `{ok, checked, latest_fingerprint}` or `{ok:false, broken_at, ...}` |
+| `mark_notifications_read` | anyone | `p_ids` (optional) | count |
+| `demo_reset` | MySociety team | none | `{ok}` |
+
+Errors come back as plain sentences meant for the screen (for example "Only the person elected to this post can start its handover."). Show `error.message` as it is.
+
+### Handover states
+
+```
+awaiting_approvals --(all approve)--> awaiting_codes --(both codes entered)--> completed
+        |                                   ^
+        +--(objection or 7 days)--> escalated --(MySociety, two people)--+
+                                        +--(MySociety cancels)--> cancelled
+```
+
+### UPI link format (build it in the browser)
+
+```
+upi://pay?pa={vpa}&pn={payee}&am={amount}.00&cu=INR&tn={note}&tr={ref}
+```
+
+Encode each value with `encodeURIComponent`. Show it as a QR code on a laptop and as an "Open UPI app" link on a phone. The demo UPI IDs end in `@demo`, which no UPI app accepts, so no money can move by accident. For a live ₹1 rehearsal, the team can put a real society UPI ID in `societies.upi_vpa`.
+
+### Payment states
+
+`started` (link shown) → `awaiting_match` (UTR entered) → `matched` (bank line found, receipt issued, ledger entry posted) or `rejected` (with a reason the resident sees).
+
+## 8. Screens to build (visual direction and final approval: Aditya)
+
+Use the existing tokens and components only. No new colours or fonts. Sentence case, no all-caps labels, no card shadows, no icons in headings.
+
+1. **Sign-in by phone.** Phone number, then a 6-digit code. Unknown number: "Your number isn't on the member list. We've asked the committee to add you."
+2. **Handover tracker** (`#handover-{id}`). The post, outgoing and incoming names, the deadline. Approvals as a list of names with "Approved, 20 Nov" or "Waiting". Then the two codes: "K. Murthy: confirmed" / "Rohan Mehta: waiting". This is a real sequence (approvals, then codes, then done), so numbered steps are right here. States: waiting for approvals, waiting for codes, with MySociety (show the reason), complete, cancelled. Approvers see Approve and Object (Object asks for a reason). Every member can open it read-only: that is the transparency point.
+3. **Code entry.** "Show my code" reveals it once, with "Write it down or keep this screen open. It won't be shown again." Entry field: 8 characters, grouped 4-4, tabular figures, paste allowed. Wrong code shows tries left. Locked: "Ask MySociety for a new code."
+4. **Start handover** (newly elected). If the election isn't recorded: date, upload the result document, pick the elected owner for each post. Then "Start handover" for your post.
+5. **MySociety team view.** Handovers with MySociety, open requests. Ask (choose the person, write the reason) and approve. Approving your own request shows "A second team member must approve this."
+6. **Pay maintenance** (sheet from the flat statement). Amount and period, the QR code (laptop) or Open UPI app (phone), then "Enter the 12-digit UTR from your UPI app". After that: "Paid. Waiting for the bank match", and later the receipt number.
+7. **Collections** (treasurer and accountant). Headline as a sentence, like the money card: "₹21,488 matched, ₹15,300 waiting for the bank, 456 flats not yet paid." Then Import bank statement (CSV), then a table of payments waiting (flat, amount, UTR, days waiting, Match or Reject). Every amount links to its payment or bank line. No chart for the demo: four numbers and a table say it better.
+8. **Log check** (Society page, all members). "Society log: 31 entries, unbroken. Latest fingerprint 4f2a...c91e." Button "Check again" calls `verify_audit_chain`. Below, the last 20 log entries in plain words.
+
+Every screen needs loading, empty and error states, keyboard focus and reduced motion, as in the rest of the demo.
+
+## 9. How the front end connects
+
+- Vendor `@supabase/supabase-js` (UMD build) into `js/vendor/`; no CDN.
+- `js/config.js` holds the URL and the browser key above.
+- New `js/backend.js` implements the same `MS.sel` / `MS.act` interface as `js/store.js`, backed by Supabase. `js/store.js` stays as the **offline mode** (switch in More, or `?offline=1`), so the pitch still works if the venue Wi-Fi fails.
+- Proposals, meetings, notices and documents stay on the local seed for now (phase 2).
+- Never add insert, update or delete rules to tables; add an action instead.
+
+## 10. Still open
+
+- Real SMS needs a DLT-registered sender in India; the pitch uses test numbers.
+- Payment gateway (automatic confirmation) after version 1; RBI rules on payment aggregators apply to anyone who holds the money. Not legal advice.
+- DPDP consent wording for phone numbers and the audit log.
+- Amounts in paise before any real money.

@@ -20,8 +20,17 @@ Clickable demo of MySociety (housing-society governance app) for the 2 January 2
 - `fonts/` and `css/fonts.css`: bundled Tiro (headings) and Hind / Hind Mysuru (body) under the SIL Open Font License. No Google Fonts call.
 - `img/`: Unsplash photos, resized to at most 1600 px. A photo shows only when it is listed in `img/manifest.js`.
 
+## Backend (Supabase)
+- Project `mysociety-demo` (ref tjmgdptsiqpuqwwncklt, Mumbai). Full spec: `docs/backend-v1.md`.
+- The schema lives in the database. Pull it into `supabase/migrations/` with the Supabase CLI; don't hand-edit tables in the dashboard.
+- The browser reads through row-level rules and writes only by calling database actions (`supabase.rpc`). Never add insert, update or delete rules to tables; add an action.
+- Only the publishable key goes in the browser (`js/config.js`). Never commit the service-role key or the database password; keep them in `.env` (git-ignored).
+- `js/store.js` stays as the offline mode, so the pitch works without internet.
+- Split of work: the cloud session owns the database (schema, actions, rules, seed). Claude Code owns the front-end wiring and runs the app against the database. Ask the other side before changing their part.
+
 ## Rules from the brief
 - Every number on screen links to its source.
 - The assistant prepares and flags; a person approves. No button lets it act alone.
-- Not in version 1: payments, binding votes, own video calling, gate and visitor features, facility management.
+- Not in version 1: binding votes, own video calling, gate and visitor features, facility management.
+- UPI is in version 1 (decided 1 Dec 2026): residents pay the society's own UPI ID, the app records the UTR, the accountant matches it to the bank statement. Money never passes through MySociety. No payment gateway yet.
 - Never commit real resident data (phone numbers, Aadhaar, PAN, addresses).
