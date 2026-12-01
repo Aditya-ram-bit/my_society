@@ -246,3 +246,22 @@ h1 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.375rem); }
 .todo:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .shortcuts { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
 @media (max-width: 600px) { .todo { grid-template-columns: minmax(0, 1fr) auto; } .todo .when { grid-column: 1 / -1; } }
+
+/* ---------- Money as a page of the society's books ---------- */
+.ledger { margin-bottom: var(--s5); }
+.ledger-scroll { overflow-x: auto; }
+.ledger-t { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.ledger-t th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 10px var(--s3); border-bottom: 2px solid var(--ink); }
+.ledger-t td { padding: 10px var(--s3); border-bottom: 1px solid var(--rule); vertical-align: top; }
+.ledger-t .r { text-align: right; }
+.ledger-t th.r, .ledger-t td.r { border-left: 1px solid var(--rule-2); }           /* ruled money columns, as in a cash book */
+.ledger-t td.l-bal { font-family: var(--font-display); font-size: 1.0625rem; }
+.ledger-t td.l-bal.neg { color: var(--bad); }
+.ledger-t .l-date { white-space: nowrap; color: var(--ink-2); width: 4.5em; }
+.ledger-t .l-part a, .ledger-t .l-part .src { color: inherit; text-decoration: none; font: inherit; text-align: left; }
+.ledger-t .l-part a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ledger-t .l-part small { display: block; color: var(--ink-3); font-size: var(--fs-xs); }
+.ledger-t .l-chk { white-space: nowrap; color: var(--ink-2); font-size: var(--fs-xs); }
+.ledger-t .tick { color: var(--gold); font-weight: 700; font-size: 1rem; }               /* the auditor's tick */
+.ledger-t tfoot td { font-weight: 600; border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); }
+@media (max-width: 700px) { .ledger-t .l-date, .ledger-t .l-chk, .ledger-t .l-part small { display: none; } .ledger-t th, .ledger-t td { padding: 8px 6px; } .ledger-t { font-size: var(--fs-xs); } }

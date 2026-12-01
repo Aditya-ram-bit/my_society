@@ -122,6 +122,28 @@ window.MS = window.MS || {};
     }
   };
 
+  // The month as a page of the society's books: money in, money out, a running balance and who checked each line
+  MS.ledger = (soc, m) => {
+    const mo = S.month(soc, m), end = m + '-' + String(new Date(+m.slice(0, 4), +m.slice(5), 0).getDate()).padStart(2, '0');
+    const paid = mo.bills.filter(b => b.status === 'approved').map(b => ({ b, d: (S.decisionsFor(b.id).filter(x => x.act === 'approve').slice(-1)[0] || {}) }));
+    const rows = [{ date: m + '-05', text: t('led.collected', { n: mo.paid, t: mo.flats }), inn: mo.collected, chk: t('led.bank'), act: 'glance', k: 'collected' }];
+    if (mo.other) rows.push({ date: m + '-15', text: mo.other.label, inn: mo.other.amount, chk: t('led.bank') });
+    paid.sort((x, y) => (x.d.at || x.b.date).localeCompare(y.d.at || y.b.date)).forEach(({ b, d }) => rows.push({ date: (d.at || b.date).slice(0, 10), text: U.cat(b.cat) + ', ' + b.vendor, sub: (/meter|connection/i.test(b.inv) ? '' : 'Invoice ') + b.inv, out: b.amount, chk: d.by ? d.by.split(',')[0].split(' ').map(w => w[0]).join('').replace('.', '') : '✓', href: 'bill-' + b.id }));
+    if (mo.reserve) rows.push({ date: end, text: t('led.reserve'), out: mo.reserve, chk: 'MC', act: 'glance', k: 'reserve' });
+    rows.sort((x, y) => x.date.localeCompare(y.date));
+    let bal = 0, tin = 0, tout = 0;
+    const tr = rows.map(r => {
+      bal += (r.inn || 0) - (r.out || 0); tin += r.inn || 0; tout += r.out || 0;
+      const cell = r.href ? '<a href="#' + r.href + '">' + esc(r.text) + '</a>' : r.act ? '<button class="src" data-act="' + r.act + '" data-k="' + r.k + '">' + esc(r.text) + '</button>' : esc(r.text);
+      return '<tr><td class="l-date">' + esc(U.date(r.date, { day: 'numeric', month: 'short' })) + '</td><td class="l-part">' + cell + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + '</td><td class="num r">' + (r.inn ? U.inr(r.inn) : '') + '</td><td class="num r">' + (r.out ? U.inr(r.out) : '') + '</td><td class="num r l-bal' + (bal < 0 ? ' neg' : '') + '">' + (bal < 0 ? '−' : '') + U.inr(Math.abs(bal)) + '</td><td class="l-chk"><span class="tick" title="' + esc(r.chk) + '">✓</span> ' + esc(r.chk) + '</td></tr>';
+    }).join('');
+    const waiting = mo.bills.filter(b => b.status !== 'approved');
+    return '<section class="panel ledger"><div class="panel-h"><h2>' + esc(t('led.title', { m: U.monthName(m) })) + '</h2></div><p class="panel-note">' + esc(t('led.note')) + '</p>' +
+      '<div class="ledger-scroll"><table class="ledger-t"><thead><tr><th class="l-date">' + esc(t('led.date')) + '</th><th>' + esc(t('led.part')) + '</th><th class="r">' + esc(t('led.in')) + '</th><th class="r">' + esc(t('led.out')) + '</th><th class="r">' + esc(t('led.bal')) + '</th><th class="l-chk">' + esc(t('led.chk')) + '</th></tr></thead><tbody>' + tr +
+      '</tbody><tfoot><tr><td class="l-date"></td><td>' + esc(t('led.total')) + '</td><td class="num r">' + U.inr(tin) + '</td><td class="num r">' + U.inr(tout) + '</td><td class="num r l-bal' + (bal < 0 ? ' neg' : '') + '">' + (bal < 0 ? '−' : '') + U.inr(Math.abs(bal)) + '</td><td class="l-chk"></td></tr></tfoot></table></div>' +
+      (waiting.length ? '<p class="panel-note"><a href="#' + (['treasurer', 'chair', 'office'].includes(MS.session.role) ? 'bills' : 'money') + '" data-act="glance" data-k="bills">' + esc(t('led.waiting', { n: waiting.length, a: U.inr(waiting.reduce((x, b) => x + b.amount, 0)) })) + '</a></p>' : '') + '</section>';
+  };
+
   /* ---------- MONEY ---------- */
   R.money = {
     title: () => t('nav.money'),
@@ -132,8 +154,8 @@ window.MS = window.MS || {};
       const trend = months.map(x => '<div class="tally-row" style="grid-template-columns:3.2em minmax(0,1fr) 6.2em"><span>' + esc(U.monthShort(x.m)) + '</span><div style="display:grid;gap:4px">' + U.meter(x.collected / max * 100) + U.meter(x.total / max * 100, 'gold') + '</div><span class="num" style="text-align:right;font-size:var(--fs-xs);line-height:1.35">' + (x.collected / 1e5).toFixed(2) + 'L' + '<br>' + (x.total / 1e5).toFixed(2) + 'L' + '</span></div>').join('');
       const f = S.myFlat(soc);
       return '<div class="page">' + U.head(t('nav.money'), esc(soc.name) + '. ' + esc(t('home.tap'))) +
-        '<div style="margin-bottom:24px">' + MS.heroMoney(soc, m) + '</div>' +
-        '<div class="home-grid" style="margin-top:0"><section class="panel"><div class="panel-h"><h2>' + esc(t('home.where', { m: mName })) + '</h2></div>' + MS.spendRows(soc, m) + '</section>' +
+        '<div style="margin-bottom:24px">' + MS.heroMoney(soc, m) + '</div>' + MS.ledger(soc, m) +
+        '<div class="home-grid"><section class="panel"><div class="panel-h"><h2>' + esc(t('home.where', { m: mName })) + '</h2></div>' + MS.spendRows(soc, m) + '</section>' +
         '<div class="stack"><section class="panel pad"><h2 style="margin-bottom:6px">Collections and bills</h2><p class="faint" style="margin-bottom:16px">' + esc(t('c.six')) + '. <span style="color:var(--brand)">■</span> collected <span style="color:var(--gold)">■</span> bills</p><div class="tally">' + (trend || '<p class="faint">No months recorded yet.</p>') + '</div></section>' +
         '<section class="panel pad"><h2 style="margin-bottom:6px">Reserves</h2><p style="font-family:var(--font-display);font-size:var(--fs-num)"><button class="src" data-act="glance" data-k="reserve">' + U.lakh(soc.reserves) + '</button></p><p class="faint">Sinking fund balance after ' + esc(mName) + '’s transfer. Saving for major work such as lifts, painting and pumps.</p></section>' +
         (f && MS.session.role === 'owner' ? '<a class="panel row" href="#statement" style="border-radius:var(--r-md)"><div class="row-ico">' + I('bill') + '</div><div class="row-main"><b>' + esc(t('nav.statement')) + '</b><small>' + esc(t('home.flat', { f: f.flat })) + '</small></div>' + I('chev', 'chev') + '</a>' : '') +
