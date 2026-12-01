@@ -30,6 +30,8 @@ Clickable demo of MySociety (housing-society governance app) for the 2 January 2
 - Mode: online by default when the library and config load. `?offline=1` or More, Demo controls, switches to offline and sticks in this browser; `?online=1` switches back.
 - The Supabase CLI is not on npm for this setup; it lives at `%LOCALAPPDATA%\supabase-cli\supabase.exe`. `supabase db pull` needs Docker, so pull with `supabase migration fetch --remote`.
 - Requests for database changes go in `docs/requests-for-cloud.md`.
+- Publishing the demo as one page (claude.ai artifact): `index.html` lists every file in load order, including `js/config.js`, `js/vendor/*`, `js/backend.js`, `js/views-backend.js` and `css/backend.css`, so a bundler that inlines what `index.html` references picks them all up. Online mode calls `https://tjmgdptsiqpuqwwncklt.supabase.co` from the browser; if the page host blocks that, sign-in fails with the network error shown on the card, and "Use the offline demo" on the sign-in card switches to `store.js`.
+- The network Aditya's laptop was on (1 Dec 2026) blocks outgoing Postgres ports (5432, 6543), so the CLI couldn't reach the database from there. Read the schema through the Supabase connector, or run the CLI from another network.
 - Split of work: the cloud session owns the database (schema, actions, rules, seed). Claude Code owns the front-end wiring and runs the app against the database. Ask the other side before changing their part.
 
 ## Rules from the brief

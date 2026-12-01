@@ -85,6 +85,8 @@ window.MS = window.MS || {};
         (si.err ? '<p class="err-msg" role="alert">' + esc(si.err) + '</p>' : '') + '<button class="btn btn-primary" type="submit">Send code</button></form>' +
         '<details class="faint"><summary>Demo people</summary><ul style="margin:8px 0 0;padding-left:18px">' + DEMO_PEOPLE.map(p => '<li><button class="link-btn num" data-act="si-pick" data-n="' + p[0] + '">' + esc(fmtPhone(p[0])) + '</button> ' + esc(p[1]) + '</li>').join('') + '</ul></details>';
     }
+    // Always offer the way out: if the venue Wi-Fi or the page host blocks the database, the demo still runs
+    if (!B.bootError) card += '<p class="faint" style="margin-top:12px">No connection? <button class="link-btn" data-act="mode" data-v="offline">Use the offline demo</button></p>';
     // Replace only the card; the rest of the page is the offline sign-in page as designed
     return html.replace(/<div class="signin-card">[\s\S]*?<\/div><p style=/, '<div class="signin-card">' + card + '</div><p style=');
   };
