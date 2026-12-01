@@ -17,6 +17,7 @@ Clickable demo of MySociety (housing-society governance app) for the 2 January 2
 - `js/seed.js`: fictional demo data (societies, bills, proposals, meetings, photos with credits). Bump `version` when the data shape changes.
 - `js/store.js`: selectors (`MS.sel`) and actions (`MS.act`). The backend seam: replace these with API calls.
 - `js/views-*.js`: screens. `js/app.js`: navigation by role, router, clicks and forms. `js/i18n.js`: English, Kannada, Hindi strings (Kannada and Hindi need native review).
+- `fonts/` and `css/fonts.css`: bundled Tiro (headings) and Hind / Hind Mysuru (body) under the SIL Open Font License. No Google Fonts call.
 - `img/`: Unsplash photos, resized to at most 1600 px. A photo shows only when it is listed in `img/manifest.js`.
 
 ## Rules from the brief
