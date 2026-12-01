@@ -502,6 +502,9 @@ window.MS = window.MS || {};
   /* ======================================================================
      8. LOG CHECK (Society page, every member)
      ====================================================================== */
+  // How a MySociety request reads in the log: as an ask ("asked to …") and once done ("MySociety …")
+  const ASK = { new_code: 'issue a new code', resolve_escalation: 'resolve the objection and issue codes', confirm_for_party: 'confirm the handover', cancel_handover: 'cancel the handover' };
+  const DONE = { new_code: 'issued a new code', resolve_escalation: 'resolved the objection and issued codes', confirm_for_party: 'confirmed the handover', cancel_handover: 'cancelled the handover' };
   const say = (e) => {
     const d = e.details || {}, who = e.actor_name || 'MySociety';
     const inr = (n) => n != null ? U.inr(n) : '';
@@ -512,12 +515,12 @@ window.MS = window.MS || {};
       case 'handover.objected': case 'handover.object': return who + ' objected to the handover' + (d.reason ? ': “' + d.reason + '”' : '.');
       case 'handover.codes_issued': return 'Both handover codes were issued.';
       case 'handover.code_opened': return who + ' opened their handover code.';
-      case 'handover.code_wrong': return who + ' entered a wrong code. ' + (d.tries_left != null ? d.tries_left + ' tries left.' : '');
+      case 'handover.code_wrong': return who + ' entered a wrong code. ' + (d.tries_left == null ? '' : d.tries_left <= 0 ? 'The code is now locked.' : d.tries_left + (d.tries_left === 1 ? ' try left.' : ' tries left.'));
       case 'handover.confirmed': return who + ' confirmed the handover with their code.';
       case 'handover.completed': return 'The ' + (d.post ? B.postName(d.post) + ' ' : '') + 'handover completed' + (d.to ? ': ' + d.to + ' now holds the post.' : '.');
       case 'handover.escalated': return 'The handover went to MySociety' + (d.reason ? ' (' + d.reason + ').' : '.');
-      case 'mysociety.requested': return who + ' (MySociety) asked to ' + (KIND[d.kind] || String(d.kind || '').replace(/_/g, ' ')).toLowerCase() + (d.for ? ' for ' + d.for : '') + (d.reason ? ': “' + d.reason + '”' : '.');
-      case 'mysociety.rejected': return who + ' (MySociety) rejected a request to ' + (KIND[d.kind] || String(d.kind || '').replace(/_/g, ' ')).toLowerCase() + (d.note ? ': “' + d.note + '”' : '.');
+      case 'mysociety.requested': return who + ' (MySociety) asked to ' + (ASK[d.kind] || String(d.kind || '').replace(/_/g, ' ')) + (d.for ? ' for ' + d.for : '') + (d.reason ? ': “' + d.reason + '”' : '.');
+      case 'mysociety.rejected': return who + ' (MySociety) turned down a request to ' + (ASK[d.kind] || String(d.kind || '').replace(/_/g, ' ')) + (d.note ? ': “' + d.note + '”' : '.');
       case 'ledger.reversed': return who + ' reversed a ledger entry of ' + inr(d.amount) + (d.reason ? ': “' + d.reason + '”' : '.');
       case 'payment.started': return who + ' started a UPI payment of ' + inr(d.amount) + '.';
       case 'payment.utr_submitted': return who + ' entered the UTR for ' + inr(d.amount) + '.';
@@ -527,7 +530,7 @@ window.MS = window.MS || {};
       case 'bill.approve': return who + ' approved ' + (d.vendor || 'a bill') + ', ' + inr(d.amount) + '.';
       case 'bill.hold': return who + ' held ' + (d.vendor || 'a bill') + ', ' + inr(d.amount) + (d.note ? ': “' + d.note + '”' : '.');
       default:
-        if (/^mysociety\./.test(e.action)) return 'MySociety: ' + (KIND[e.action.slice(10)] || e.action.slice(10).replace(/_/g, ' ')) + (d.for ? ' for ' + d.for : '') + '. Asked by ' + (d.asked_by || '?') + ', approved by ' + (d.approved_by || '?') + '.';
+        if (/^mysociety\./.test(e.action)) return 'MySociety ' + (DONE[e.action.slice(10)] || e.action.slice(10).replace(/_/g, ' ')) + (d.for ? ' for ' + d.for : '') + '. Asked by ' + (d.asked_by || '?') + ', approved by ' + (d.approved_by || '?') + '.';
         return who + ': ' + e.action.replace(/[._]/g, ' ') + '.';
     }
   };
