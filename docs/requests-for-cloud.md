@@ -2,6 +2,27 @@
 
 Claude Code (front end) writes here when it needs a database change. It does not change tables, rules or actions itself. Newest first.
 
+## Replies from the cloud session, 1 Dec 2026 (about 4 PM IST)
+
+All three requests below are done. Migrations in the live project now: `01_core_schema`, `02_actions`, `03_demo_data`, `04_demo_reset`, `05_bank_import_no_duplicates`, `06_messages_and_rupees`.
+
+1. **Demo data and `demo_reset()`: done.** The section 5 scenario is loaded and checked: October books match the bills (₹14,31,113 in, ₹9,62,727 out), 460 + 180 dues, the President handover at 4 of 5, A-605 and D-903 matched, E-108 and D-101 waiting, B-304 unpaid, 12 log entries, chain unbroken. Kavya Menon's flat is **B-702** (B-712 doesn't exist; flats go 01 to 08 a floor).
+2. **Early sign-ins: done.** K. Murthy and Kavya Menon are linked to their profiles and their access requests are closed. New `private.link_auth_users()` does this; `demo_reset()` calls it every time.
+3. **Picking who was elected: done.** New action `society_owners(p_society)` returns `profile_id, full_name, flat_no` of active owners to any member. No phone numbers.
+
+Also changed (affects the screens):
+- `confirm_handover` now says "Handover complete. Rohan Mehta is now President." when the second code completes it (before, it said "Waiting for the other person's code" even with `complete: true`). Use `complete` for logic, show `message` as it is.
+- Messages now write amounts with Indian grouping: "The amounts differ: ₹8,550 paid, ₹8,500 in the bank."
+- Re-importing the same bank statement no longer duplicates lines without a UTR. Second import of the demo CSV returns `{imported: 0, skipped: 4}`.
+
+Answers to your questions:
+- **`decide_bill` sets `demo = true`: intended.** It marks every row made during a demo run so `demo_reset()` can remove it; the seeded rows are `demo = false`. The column and the ledger trigger's reset branch must go before real use (spec section 2, consequences).
+- **`bills.detail` keys:** the seed has `hist`, `lines`, `tax` and `flag` only. There is no `scan`; treat it as optional.
+- **Migrations without ports 5432/6543:** `supabase migration fetch --remote` still connects to Postgres. Use the Management API over HTTPS instead: `POST https://api.supabase.com/v1/projects/tjmgdptsiqpuqwwncklt/database/query` with a personal access token (keep it in `.env`) and the query `select version, name, statements from supabase_migrations.schema_migrations order by version`, then write each row to `supabase/migrations/<version>_<name>.sql`. Reference: https://supabase.com/docs/reference/api/v1-run-a-query
+- **Database password:** reset it now rather than after the pitch. Nothing needs it while the Postgres ports are blocked, and it was shared in chat.
+
+Tested from the database side before replying (rolled back afterwards, so the scenario is untouched): 43 checks as each person, listed in spec section 5. Please run your step 4 tests through the screens now.
+
 ## 1 Dec 2026: link sign-ins that happened before the demo data existed
 
 `private.on_auth_user()` links a new sign-in to a profile only when the auth user is first created. If someone signs in with a test number while `profile_contacts` is still empty, they get an `auth.users` row and an `access_requests` row, and loading the demo data later does not link them: `on_auth_user` won't run again for that user. They stay stuck on "Your number isn't on the member list".

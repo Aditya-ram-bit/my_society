@@ -67,7 +67,7 @@ On first sign-in the database matches the phone number to the member list and li
 | 919000000006 | Vivek Iyer | Joint Secretary. His UPI payment waits for the bank statement. |
 | 919000000007 | Sunita Pai | Committee member. The last approval the President handover needs. |
 | 919000000008 | Rohan Mehta | Newly elected President |
-| 919000000009 | Kavya Menon | Newly elected Secretary (can start her handover live) |
+| 919000000009 | Kavya Menon | Owner, B-702. Newly elected Secretary (can start her handover live) |
 | 919000000010 | Lakshmi Rao | Accountant (imports the bank statement, matches payments) |
 | 919000000011 | Rahul Shetty | Tenant, A-1203 |
 | 919000000091 | Priya Nair | MySociety team |
@@ -86,7 +86,9 @@ Any other number signs in but lands in `access_requests` for the committee, as i
   - D-101 (₹8,550): the bank shows ₹8,500, so it does not match automatically. The accountant has to reject it or ask.
   - B-304 (Meera, ₹11,700): unpaid. Pay it live.
 
-The MySociety team can call `demo_reset()` before each rehearsal. The audit log is never reset; the reset itself is logged.
+The MySociety team can call `demo_reset()` before each rehearsal. The audit log is never reset; the reset itself is logged. The reset also links any sign-in whose phone number matches a demo person, so nobody gets stuck on "not on the member list".
+
+Tested on 1 Dec 2026, as each person, inside a transaction that was rolled back: 43 checks covering both handovers, the objection and MySociety's two-person rule, the 5-try lockout and a new code, UPI with wrong, short and reused UTRs, bank import twice, the amount mismatch, bills, what Meera, Lakshmi and an anonymous visitor can read or write, the reset, and the log check (an edit behind the app's back is caught at the exact entry).
 
 ## 6. Tables (read-only from the browser)
 
@@ -118,6 +120,7 @@ Storage bucket `society-docs` (private), one folder per society (`vv/...`). Memb
 | `reject_payment` | treasurer or accountant | `p_payment, p_reason` | `rejected`; payer is notified |
 | `decide_bill` | treasurer | `p_bill, p_act` (`approve` / `hold`), `p_note` (required to hold) | new status; approval posts a ledger entry |
 | `reverse_ledger_entry` | treasurer | `p_entry, p_reason` | reversal entry id |
+| `society_owners` | members | `p_society` | `[{profile_id, full_name, flat_no}]` of active owners, no phone numbers; for picking who was elected |
 | `verify_audit_chain` | members | `p_society` | `{ok, checked, latest_fingerprint}` or `{ok:false, broken_at, ...}` |
 | `mark_notifications_read` | anyone | `p_ids` (optional) | count |
 | `demo_reset` | MySociety team | none | `{ok}` |
