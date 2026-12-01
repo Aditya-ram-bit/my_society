@@ -256,10 +256,10 @@ window.MS = window.MS || {};
       const f = S.myFlat(S.soc(d.soc)), com = isCommittee();
       const allowed = d.scope === 'society' || (d.scope === 'committee' && com) || (d.scope === 'flat' && ((f && f.flat === d.flat) || com));
       if (!allowed || MS.session.role === 'tenant') return '<div class="page">' + U.back('documents') + U.empty('lock', 'This document is not shared with your role', d.scope === 'committee' ? 'It is for the managing committee. Ask the secretary if you need it.' : 'Flat documents are shared with that flat’s owner.', '<button class="btn btn-ghost" data-act="request" data-title="' + esc('Access to: ' + d.title) + '">Ask the office</button>') + '</div>';
-      const body = d.body.map((p, i) => i === 0 ? '<p style="color:#8a7a68;font-size:.8125rem">' + esc(p) + '</p>' : '<p>' + esc(p).replace(/\[masked\]/g, '<span class="redact" aria-label="masked">XXXX XXXX</span>') + '</p>').join('');
+      const body = d.body.map((p, i) => i === 0 ? '<p class="doc-lede">' + esc(p) + '</p>' : '<p>' + esc(p).replace(/\[masked\]/g, '<span class="redact" aria-label="masked">XXXX XXXX</span>') + '</p>').join('');
       return '<div class="page">' + U.head(d.title, esc(d.type) + '. ' + esc(U.date(d.date)) + '. ' + d.pages + ' page' + (d.pages > 1 ? 's' : '') + (d.scope === 'committee' ? '. Committee only.' : ''), d.masked ? '<span class="chip ok">' + esc(t('doc.masked')) + '</span>' : '', U.back('documents')) +
         '<div style="max-width:720px"><div class="doc-page"><h4>' + esc(d.title) + '</h4>' + body + '</div>' +
-        '<p class="faint" style="margin-top:14px">Opening this document is recorded in the owner’s “Who viewed my data” log.</p></div></div>';
+        '<p class="faint" style="margin-top:14px">A fictional document made for this demo. Opening it is recorded in the owner’s “Who viewed my data” log.</p></div></div>';
     }
   };
 

@@ -24,6 +24,15 @@ window.MS = window.MS || {};
     }
     return rows;
   };
+
+  // Vendor's sign-off on the paper copy: a handwritten signature and a round rubber stamp, both clearly a drawing
+  MS.signOff = (b) => {
+    let h = 0; for (const c of b.vendor) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const sigs = ['M4 34 C 14 6, 22 40, 30 22 S 44 4, 50 26 S 66 40, 74 18 C 78 10, 86 30, 96 24 L 122 20', 'M6 30 C 18 10, 26 10, 28 30 C 30 44, 44 6, 52 24 C 58 36, 64 30, 70 20 S 90 34, 98 22 C 104 14, 112 28, 126 24', 'M4 28 C 10 12, 24 8, 26 26 C 27 36, 36 36, 42 22 C 48 8, 56 40, 64 26 S 84 12, 92 28 L 124 26'];
+    const name = esc(b.vendor.toUpperCase()), id = 'arc' + b.id.replace(/[^a-z0-9]/gi, '');
+    return '<div class="sign-off"><div><svg class="sig" viewBox="0 0 130 44" aria-hidden="true"><path d="' + sigs[h % 3] + '"/></svg><small>For ' + esc(b.vendor) + '<br>Authorised signatory</small></div>' +
+      '<svg class="vstamp" viewBox="0 0 120 120" aria-hidden="true"><defs><path id="' + id + '" d="M60 60 m -44 0 a 44 44 0 1 1 88 0 a 44 44 0 1 1 -88 0"/></defs><circle cx="60" cy="60" r="56"/><circle cx="60" cy="60" r="34"/><text font-size="9.5" letter-spacing="1.5"><textPath href="#' + id + '">' + name + '</textPath></text><text x="60" y="64" text-anchor="middle" font-size="11" font-weight="700">' + esc(b.inv.split('/')[0]) + '</text></svg></div>';
+  };
   MS.fakeGstin = (name) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; return 'DEMO' + String(1000 + h % 9000) + 'X1Z' + 'ABCDEFGHJK'[h % 10]; };   // visibly fake: it contains DEMO
   const R = MS.routes = MS.routes || {};
   const role = () => MS.session.role;
@@ -140,7 +149,7 @@ window.MS = window.MS || {};
         cmp = '<div class="compare">' + rows.map((x, i) => '<div class="cmp-row' + (i === 0 ? ' this' : '') + '"><span>' + x[0] + '</span>' + U.meter(x[1] / mx * 100, x[2]) + '<span class="num">' + U.inr(x[1]) + '</span></div>').join('') + '<p class="faint">' + (b.hist[1] ? 'This bill is ' + (b.amount / b.hist[1]).toFixed(1) + ' times the 3-month average.' : '') + '</p></div>';
       }
       const paper = '<div class="paper" aria-label="Scanned bill"><div class="paper-h"><div><h4>' + esc(b.vendor) + '</h4><small>' + (gst ? 'Tax invoice ' : 'Invoice ') + esc(b.inv) + (gst ? '<br>GSTIN 29' + MS.fakeGstin(b.vendor) : '') + '</small></div><div style="text-align:right"><small>Date ' + esc(U.date(b.date)) + '</small><br><small>To: ' + esc(soc.name) + ' Owners’ Association</small></div></div>' +
-        '<table>' + b.lines.map((l, i) => '<tr' + (b.flag && b.flag.hl === i ? ' class="hl"' : '') + '><td>' + esc(l[0]) + (l[1] > 1 ? '<br><small>' + l[1].toLocaleString('en-IN') + ' × ₹' + l[2].toLocaleString('en-IN', { maximumFractionDigits: 2 }) + '</small>' : '') + '</td><td class="r">' + U.paise(l[1] * l[2]) + '</td></tr>').join('') + MS.taxRows(b) + '</table><span class="stamp">Received ' + esc(U.date(b.date, { day: 'numeric', month: 'short' })) + '</span></div>';
+        '<table>' + b.lines.map((l, i) => '<tr' + (b.flag && b.flag.hl === i ? ' class="hl"' : '') + '><td>' + esc(l[0]) + (l[1] > 1 ? '<br><small>' + l[1].toLocaleString('en-IN') + ' × ₹' + l[2].toLocaleString('en-IN', Number.isInteger(l[2]) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</small>' : '') + '</td><td class="r">' + U.paise(l[1] * l[2]) + '</td></tr>').join('') + MS.taxRows(b) + '</table>' + MS.signOff(b) + '<span class="stamp">Received ' + esc(U.date(b.date, { day: 'numeric', month: 'short' })) + '</span></div>';
       const histHtml = hist.length ? '<ul class="rows">' + hist.map(d => '<li class="row" style="cursor:default;padding-inline:0;align-items:flex-start"><div class="row-ico" style="' + (d.act === 'hold' ? 'color:var(--warn);background:var(--warn-bg)' : 'color:var(--ok);background:var(--ok-bg)') + '">' + I(d.act === 'hold' ? 'pause' : 'check') + '</div><div class="row-main"><b>' + (d.act === 'hold' ? 'Put on hold' : 'Approved') + (d.reverses ? ' (replaces the earlier decision)' : '') + '</b><small>' + esc(d.by) + ', ' + esc(U.dateTime(d.at)) + '</small>' + (d.note ? '<p style="margin-top:4px">“' + esc(d.note) + '”</p>' : '') + '</div></li>').join('') + '</ul>' : '';
       let act = '';
       if (isT && b.status === 'pending') act = '<div class="cluster"><button class="btn btn-primary" style="flex:1 1 140px" data-act="decide" data-id="' + b.id + '" data-a="approve">' + I('check') + 'Approve</button><button class="btn btn-hold" style="flex:1 1 140px" data-act="decide" data-id="' + b.id + '" data-a="hold">' + I('pause') + 'Hold</button></div><p class="faint" style="margin-top:10px">Your decision is recorded with your name and the time, and owners can see it.</p>';

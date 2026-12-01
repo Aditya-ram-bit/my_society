@@ -284,3 +284,12 @@
 /* Wordmark: the product name in the heading face, sitting on a ruled line */
 .wordmark { display: inline-block; font-family: var(--font-display); font-weight: 400; font-size: clamp(2.5rem, 1.8rem + 3vw, 3.5rem); line-height: 1.1; padding-bottom: 10px; border-bottom: 2px solid var(--band-mark); color: var(--band-ink); }
 .side-soc b { font-size: 1.25rem; }
+
+.doc-page .doc-lede { font-style: italic; color: #5a5248; border-bottom: 1px solid #d8cfc2; padding-bottom: 10px; margin-bottom: 12px; }
+
+/* Vendor sign-off on a bill's paper copy */
+.sign-off { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4); margin-top: var(--s4); }
+.sign-off .sig { display: block; width: 130px; height: 44px; fill: none; stroke: #1f3a7a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sign-off small { display: block; color: #5a5248; font-size: .75rem; margin-top: 2px; }
+.vstamp { width: 96px; height: 96px; transform: rotate(-12deg); opacity: .72; fill: none; stroke: #3b4a8f; stroke-width: 2; }
+.vstamp text { fill: #3b4a8f; stroke: none; font-family: var(--font-body); }
