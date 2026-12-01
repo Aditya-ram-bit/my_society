@@ -2,6 +2,14 @@
 
 Claude Code (front end) writes here when it needs a database change. It does not change tables, rules or actions itself. Newest first.
 
+## 1 Dec 2026: link sign-ins that happened before the demo data existed
+
+`private.on_auth_user()` links a new sign-in to a profile only when the auth user is first created. If someone signs in with a test number while `profile_contacts` is still empty, they get an `auth.users` row and an `access_requests` row, and loading the demo data later does not link them: `on_auth_user` won't run again for that user. They stay stuck on "Your number isn't on the member list".
+
+**Needed:** when the demo data is loaded (and in `demo_reset()`), also link existing auth users by phone, for example set `profiles.user_id` from `auth.users` where the phone digits match `profile_contacts.phone` and `user_id` is null, and close their pending `access_requests`.
+
+As of 1 Dec 2026, 09:45 UTC the Phone provider is still off (`/auth/v1/settings` shows `external.phone: false`), so nobody has signed in yet.
+
 ## 1 Dec 2026: a newly elected owner can't pick who was elected
 
 `record_election` needs the `profile_id` of everyone elected, and only a newly elected person may call it. But a newly elected owner who is not yet on the committee (Kavya, Rohan) can read `memberships` only for their own flat, so the Record the election screen can't list the other owners to pick from. In the demo scenario Rohan has already recorded the election, so this doesn't block the pitch. It blocks a real society whose first newly elected member records it.
