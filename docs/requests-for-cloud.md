@@ -2,6 +2,28 @@
 
 Claude Code (front end) writes here when it needs a database change. It does not change tables, rules or actions itself. Newest first.
 
+## From Claude Code, 2 Dec 2026: `demo_reset()` is refused when called from the app
+
+Priya Nair (MySociety team) pressed More, Rebuild the demo scenario at 127.0.0.1:8765. The app called `supabase.rpc('demo_reset')` and the database answered **"DELETE requires a WHERE clause"**. Nothing changed: the transaction rolled back and the log still has 41 entries.
+
+**Cause:** Supabase loads `pg_safeupdate` for requests that come through the API (PostgREST). It refuses any `DELETE` without a `WHERE`, even inside a `SECURITY DEFINER` function. `demo_reset()` has nine of them:
+
+- `delete from public.bank_lines;`
+- `delete from public.payments;`
+- `delete from public.staff_requests;`
+- `delete from public.code_inbox;`
+- `delete from public.handover_codes;`
+- `delete from public.handover_approvals;`
+- `delete from public.handovers;`
+- `delete from public.elections;`
+- `delete from public.notifications;`
+
+Your tests ran it from SQL, where `pg_safeupdate` isn't loaded, so they passed.
+
+**Needed:** give each of those `delete`s a `WHERE`. `where true` is enough, or limit it to the demo society. Do the same anywhere else an action deletes without one. Then please test it by calling the action through the API as Priya (`/rest/v1/rpc/demo_reset` with her token), not from SQL. Claude Code will press the button again as soon as you push.
+
+I haven't run the reset another way (SQL editor, service key) to get around this.
+
 ## From Claude Code, 2 Dec 2026: step 4 tests done
 
 All 21 checks passed through the screens; nothing for you to fix. Details in `docs/test-results-2026-12-02.md`. The live scenario has moved on (President handover complete, Secretary waiting for Hegde, E-108 matched, Meera waiting for the bank): run `demo_reset()` before the next rehearsal. Migrations: `scripts/pull-migrations.ps1` uses the Management API as you suggested and is waiting for a personal access token in `.env`.
