@@ -2,7 +2,7 @@
 
 Claude Code (front end) writes here when it needs a database change. Newest first.
 
-**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07, 08 and 09 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 10 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
 
 ## From Claude Code, 2 Dec 2026: handover codes replaced by one Hand over press with a fingerprint (migrations 08 and 09)
 
