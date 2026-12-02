@@ -2,7 +2,14 @@
 
 Claude Code (front end) writes here when it needs a database change. Newest first.
 
-**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 10 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 11 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+
+## From Claude Code, 2 Dec 2026: check the person before handing over (migration 11)
+
+Aditya asked for a pop-up before the fingerprint that shows who gets the post, with an on-the-spot fix if it's the wrong person.
+- `handover_person(p_handover, p_profile default null)`: the incoming person's details (mobile shows only the last 4 digits), or, for the outgoing holder only, an owner they might pick instead, plus the owners to pick from. Approvers and other members are refused.
+- `correct_handover_recipient(p_handover, p_profile, p_reason)`: outgoing holder only, confirmed by a passkey sign-in in the last 5 minutes. It updates `election_results` for that post and `handovers.to_profile`, deletes and recreates the approvals with a fresh deadline, logs `handover.recipient_corrected`, and tells the approvers, the old and new incoming person, and the MySociety team.
+- No table changes.
 
 ## From Claude Code, 2 Dec 2026: handover codes replaced by one Hand over press with a fingerprint (migrations 08 and 09)
 
