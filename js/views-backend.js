@@ -606,7 +606,7 @@ window.MS = window.MS || {};
       case 'mysociety.rejected': return who + ' (MySociety) turned down a request to ' + (ASK[d.kind] || String(d.kind || '').replace(/_/g, ' ')) + (d.note ? ': “' + d.note + '”' : '.');
       case 'ledger.reversed': return who + ' reversed a ledger entry of ' + inr(d.amount) + (d.reason ? ': “' + d.reason + '”' : '.');
       case 'payment.started': return who + ' started a UPI payment of ' + inr(d.amount) + '.';
-      case 'payment.utr_submitted': return who + ' entered the UTR for ' + inr(d.amount) + '.';
+      case 'payment.utr_submitted': return who + ' entered the UTR for ' + (d.amount != null ? inr(d.amount) : 'a UPI payment') + (d.ref ? ' (' + d.ref + ')' : '') + '.';
       case 'payment.matched': return 'A payment of ' + inr(d.amount) + ' was matched to the bank' + (d.receipt ? ', receipt ' + d.receipt : '') + '.';
       case 'payment.rejected': return who + ' rejected a payment' + (d.reason ? ': “' + d.reason + '”' : '.');
       case 'bank.imported': return who + ' imported ' + (d.lines || 0) + ' bank lines; ' + (d.matched || 0) + ' payments matched.';

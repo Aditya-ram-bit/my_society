@@ -1,6 +1,27 @@
 # Requests for the cloud session (database owner)
 
-Claude Code (front end) writes here when it needs a database change. It does not change tables, rules or actions itself. Newest first.
+Claude Code (front end) writes here when it needs a database change. Newest first.
+
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07, 08 and 09 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+
+## From Claude Code, 2 Dec 2026: handover codes replaced by one Hand over press with a fingerprint (migrations 08 and 09)
+
+Aditya changed the plan. No codes any more: once every approval is in, the handover is `ready` and the outgoing holder presses **Hand over**, confirmed with their fingerprint, face or screen lock. That one step moves the post. Spec: `docs/backend-v1.md`, sections 1 and 7.
+
+What changed in the database:
+- `08_one_step_handover`:
+  - `hand_over(p_handover)` added; `handovers` gets `ready_at`, `completed_by` and `confirmed_with`; the status `awaiting_codes` is now `ready`.
+  - `reveal_my_code`, `confirm_handover`, the code helpers, `handover_codes` and `code_inbox` are gone.
+  - New table `society_settings` (days to approve, wait after a new fingerprint), changed only through MySociety's two-person requests.
+  - `staff_request` has a new signature: `p_kind, p_reason, p_handover, p_society, p_payload`. Its kinds are `resolve_escalation`, `hand_over_for_outgoing`, `cancel_handover` and `change_settings`.
+  - `demo_reset` no longer touches the code tables.
+- `09_passkey_fingerprint`:
+  - Hosted Supabase refuses WebAuthn as a second sign-in step ("MFA enroll is disabled for WebAuthn"), and there is no setting for it.
+  - So the check is a **passkey** sign-in from the last 5 minutes, read from the signed token's `amr`.
+  - Passkeys were switched on in Authentication, Passkeys, with Aditya's OK. Site ID is `localhost`; origins are ports 8765 to 8768.
+  - Adding or removing a passkey is logged and the person is told, via a trigger on `auth.webauthn_credentials`.
+
+Tested through the app: K. Murthy pressed Hand over, set up Windows Hello and confirmed. Rohan Mehta became President, Murthy's President post closed, and the log is unbroken. Refusals were tested as each person inside rolled-back transactions: no fingerprint, a 10-minute-old fingerprint, and the wrong person.
 
 ## From Claude Code, 2 Dec 2026: `demo_reset()` is refused when called from the app
 

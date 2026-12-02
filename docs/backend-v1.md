@@ -8,9 +8,12 @@ Written 1 Dec 2026 for the 2 Jan 2027 pitch. All data is fictional. Legal and ta
 |---|---|
 | Who starts a handover | The newly elected person for that post. |
 | Approval layer | Every other sitting committee member must approve (unanimous). The two people in the handover do not vote on it. |
-| Codes | Each person gets their own one-time code (8 characters, e.g. `K7QM-4XPT`) on their own phone. The handover completes only when both the outgoing and the incoming holder have entered their codes. |
-| Lost code or emergency | MySociety issues a **new** code; the old one stops working. Any MySociety action needs one team member to ask and a different team member to approve, and the whole committee is told. |
-| Objection or silence | An objection, or no answer within 7 days, sends the handover to MySociety, who check the election documents and either resolve or cancel it. |
+| Hand over (changed 2 Dec 2026, replaces the one-time codes) | Once every approval is in, the outgoing holder sees **Hand over** and presses it once, confirming with their fingerprint, face or screen lock. That single step moves the post: the outgoing holder's access for it ends and the incoming person's starts. The incoming person does nothing. |
+| Fingerprint check | A Supabase passkey (Authentication, Passkeys). The database accepts Hand over only if the caller's signed sign-in token shows a passkey sign-in in the last 5 minutes, from the outgoing holder's own account. A newly added fingerprint can't hand over until the society's wait has passed. Adding or removing one is logged in the person's societies and the person is told. |
+| MySociety's powers | Resolve an escalation, hand over for an outgoing holder who can't, cancel a handover, and change a society's handover settings (days to approve, 1 to 30; wait after a new fingerprint, 0 to 168 hours). Every one needs one team member to ask and a different one to approve; the committee is told and it is logged. |
+| Objection or silence | An objection, or no answer within the society's approval days (default 7), sends the handover to MySociety, who check the election documents and either resolve or cancel it. |
+| Handovers tab | Shown only while posts are changing hands (an open handover, or an election in the last 60 days not yet fully handed over). |
+| Elections in the app | Dropped for now (2 Dec 2026): an online vote may not count legally. Elections stay offline; the result is recorded in the app. |
 | UPI | In version 1. Residents pay the society's own UPI ID; money never passes through MySociety. The app records the UTR and the accountant matches it to the bank statement. No payment gateway yet. |
 | What "transfer" means | No data moves. Documents belong to the society. The handover changes who holds the post, and the app's permissions follow the post. Bank signatories change at the bank. |
 
@@ -26,10 +29,10 @@ Written 1 Dec 2026 for the 2 Jan 2027 pitch. All data is fictional. Legal and ta
 |---|---|---|---|
 | Complexity | Medium | Low at first, high to keep safe | High |
 | Cost | Free plan for the demo | Free | Node or chain fees |
-| Security story | Every change is one checked function and one log entry | Rules spread over many tables; easy to miss a hole | Strong tamper evidence, but MySociety's ability to issue new codes means it is not trustless anyway |
+| Security story | Every change is one checked function and one log entry | Rules spread over many tables; easy to miss a hole | Strong tamper evidence, but MySociety's ability to act on handovers means it is not trustless anyway |
 | Fit with the code | `MS.act.*` maps one to one onto actions | Needs client-side business rules | Poor |
 
-**Why not a blockchain.** A chain's value is that no single party can rewrite or override it. MySociety must be able to issue new codes and resolve disputes, so the system is centrally governed by design. What the pitch needs from "blockchain" is tamper evidence: that is what the hash-chained log gives. Each entry stores the fingerprint (SHA-256) of the entry before it, so editing, deleting or reordering any past entry breaks the chain, and `verify_audit_chain` finds the break. The log and the books are append-only (database triggers refuse edits; corrections are reversal entries).
+**Why not a blockchain.** A chain's value is that no single party can rewrite or override it. MySociety must be able to step in on handovers and resolve disputes, so the system is centrally governed by design. What the pitch needs from "blockchain" is tamper evidence: that is what the hash-chained log gives. Each entry stores the fingerprint (SHA-256) of the entry before it, so editing, deleting or reordering any past entry breaks the chain, and `verify_audit_chain` finds the break. The log and the books are append-only (database triggers refuse edits; corrections are reversal entries).
 
 **Known limit.** Whoever controls the database could rewrite the whole chain from some point onwards. Mitigation for later: print the latest fingerprint on each monthly statement or notice, so owners hold copies and a rewrite would not match.
 
@@ -78,7 +81,7 @@ Any other number signs in but lands in `access_requests` for the committee, as i
 ## 5. The demo scenario (rebuilt by `demo_reset()`)
 
 - An election was held 3 days ago and recorded by Rohan Mehta.
-- **President handover**, K. Murthy to Rohan Mehta: started yesterday, 4 of 5 approvals in, Sunita Pai still to approve. Sign in as Sunita, approve, and both codes are issued.
+- **President handover**, K. Murthy to Rohan Mehta: started yesterday, 4 of 5 approvals in, Sunita Pai still to approve. Sign in as Sunita and approve; then sign in as Murthy and press Hand over (fingerprint).
 - **Secretary handover**, R. Hegde to Kavya Menon: not started. Sign in as Kavya to start it.
 - **UPI**, January to March 2027 bills issued for all 460 flats:
   - A-605 (₹11,700) and D-903 (₹9,788): matched, with receipts.
@@ -94,7 +97,7 @@ Tested on 1 Dec 2026, as each person, inside a transaction that was rolled back:
 
 `societies`, `flats`, `profiles` (names), `profile_contacts` (phones, visible to self, the committee and MySociety only), `memberships`, `committee_posts`, `society_staff`, `platform_staff`, `access_requests`, `elections`, `election_results`, `handovers`, `handover_approvals`, `staff_requests`, `notifications`, `month_summaries`, `bills`, `bill_decisions`, `dues`, `payments`, `bank_lines`, `ledger_entries`, `audit_log`.
 
-No read access at all: `handover_codes` (only fingerprints of codes) and `code_inbox` (the demo stand-in for the SMS).
+Also `society_settings` (handover settings per society; members read their own society's, changed only through MySociety's two-person requests). `handover_codes` and `code_inbox` were removed on 2 Dec 2026 with the codes.
 
 Who reads what, briefly: members read their society's records, committee, bills, ledger, handovers and audit log. Residents see only their own flat's dues and payments. The committee and finance roles see all dues, payments and bank lines. Phone numbers are never visible to other residents.
 
@@ -107,11 +110,10 @@ Storage bucket `society-docs` (private), one folder per society (`vv/...`). Memb
 | `my_context` | anyone signed in | none | `{profile, flats[], posts[], staff[], mysociety_team, access_request_pending}`; use it to pick the role and home screen |
 | `record_election` | a newly elected owner | `p_society, p_held_on, p_results [{post, profile_id}], p_doc_path` | election id |
 | `start_handover` | the person elected to that post | `p_election, p_post` | handover id |
-| `decide_handover` | each approver | `p_handover, p_approve, p_reason` (reason required to object) | `awaiting_approvals`, `awaiting_codes` or `escalated` |
-| `handover_status` | members | `p_handover` | everything the handover screen needs, incl. `me.role` and `me.code` (`unopened`, `opened`, `confirmed`, `expired`, `locked`) |
-| `reveal_my_code` | outgoing or incoming holder | `p_handover` | the code, **once**; afterwards only its fingerprint exists |
-| `confirm_handover` | outgoing or incoming holder | `p_handover, p_code` | `{ok, message, complete, tries_left, locked}`; 5 wrong tries locks the code |
-| `staff_request` | MySociety team | `p_kind` (`new_code`, `resolve_escalation`, `confirm_for_party`, `cancel_handover`), `p_handover, p_profile, p_reason` | request id |
+| `decide_handover` | each approver | `p_handover, p_approve, p_reason` (reason required to object) | `awaiting_approvals`, `ready` or `escalated` |
+| `handover_status` | members | `p_handover` | everything the handover screen needs, incl. `settings`, `ready_at`, `completed_by`, `confirmed_with` and `me` (`role`, `decision`, `can_hand_over`, and for the outgoing holder `fingerprint: {set_up, usable_from}`) |
+| `hand_over` | the outgoing holder | `p_handover` | `{ok, complete, message}`. Needs status `ready`, a passkey sign-in in the last 5 minutes (else "Confirm with your fingerprint, face or screen lock first.") and the society's wait after a new fingerprint |
+| `staff_request` | MySociety team | `p_kind` (`resolve_escalation`, `hand_over_for_outgoing`, `cancel_handover`, `change_settings`), `p_reason` (a sentence), `p_handover`, and for settings `p_society, p_payload {approval_days, new_factor_wait_hours}` | request id |
 | `staff_decide` | a **different** MySociety team member | `p_request, p_approve, p_note` | `done` or `rejected`; the committee is notified |
 | `start_upi_payment` | owner or tenant of the flat | `p_due` | `{payment_id, ref, amount, vpa, payee, note}` |
 | `submit_utr` | the payer | `p_payment, p_utr` (12 digits) | `{status}`: `awaiting_match` or `matched` |
@@ -130,10 +132,10 @@ Errors come back as plain sentences meant for the screen (for example "Only the 
 ### Handover states
 
 ```
-awaiting_approvals --(all approve)--> awaiting_codes --(both codes entered)--> completed
-        |                                   ^
-        +--(objection or 7 days)--> escalated --(MySociety, two people)--+
-                                        +--(MySociety cancels)--> cancelled
+awaiting_approvals --(all approve)--> ready --(outgoing holder: Hand over + fingerprint)--> completed
+        |                              ^   \--(MySociety, two people, hand over for them)--> completed
+        +--(objection or deadline)--> escalated --(MySociety, two people, resolve)--+
+MySociety (two people) can cancel from any open state --> cancelled
 ```
 
 ### UPI link format (build it in the browser)
@@ -153,10 +155,10 @@ Encode each value with `encodeURIComponent`. Show it as a QR code on a laptop an
 Use the existing tokens and components only. No new colours or fonts. Sentence case, no all-caps labels, no card shadows, no icons in headings.
 
 1. **Sign-in by phone.** Phone number, then a 6-digit code. Unknown number: "Your number isn't on the member list. We've asked the committee to add you."
-2. **Handover tracker** (`#handover-{id}`). The post, outgoing and incoming names, the deadline. Approvals as a list of names with "Approved, 20 Nov" or "Waiting". Then the two codes: "K. Murthy: confirmed" / "Rohan Mehta: waiting". This is a real sequence (approvals, then codes, then done), so numbered steps are right here. States: waiting for approvals, waiting for codes, with MySociety (show the reason), complete, cancelled. Approvers see Approve and Object (Object asks for a reason). Every member can open it read-only: that is the transparency point.
-3. **Code entry.** "Show my code" reveals it once, with "Write it down or keep this screen open. It won't be shown again." Entry field: 8 characters, grouped 4-4, tabular figures, paste allowed. Wrong code shows tries left. Locked: "Ask MySociety for a new code."
+2. **Handover tracker** (`#handover-{id}`). The post, outgoing and incoming names, the deadline. Approvals as a list of names with "Approved, 20 Nov" or "Waiting". Then "Handed over by K. Murthy". Numbered steps (approvals, then hand over). States: waiting for approvals, ready to hand over, with MySociety (show the reason), complete (says who handed over and how), cancelled. Approvers see Approve and Object (Object asks for a reason). Every member can open it read-only: that is the transparency point.
+3. **Hand over** (on the tracker, outgoing holder only, once ready). "When you hand over, Rohan Mehta becomes President at once and your access as President ends. Your flat access stays. This can't be undone." One button, "Hand over to Rohan Mehta", then the fingerprint prompt. The first time it asks twice (set up, then confirm). A **Fingerprint for handovers** card on More lists, adds and removes fingerprints.
 4. **Start handover** (newly elected). If the election isn't recorded: date, upload the result document, pick the elected owner for each post. Then "Start handover" for your post.
-5. **MySociety team view.** Handovers with MySociety, open requests. Ask (choose the person, write the reason) and approve. Approving your own request shows "A second team member must approve this."
+5. **MySociety desk** (`#team`, always in the team's tabs). Handovers with MySociety, open handovers, requests waiting for a second person. Act on a handover (pick the handover and action, write the reason) and change the society's handover settings. Approving your own request shows "A second team member must approve this."
 6. **Pay maintenance** (sheet from the flat statement). Amount and period, the QR code (laptop) or Open UPI app (phone), then "Enter the 12-digit UTR from your UPI app". After that: "Paid. Waiting for the bank match", and later the receipt number.
 7. **Collections** (treasurer and accountant). Headline as a sentence, like the money card: "₹21,488 matched, ₹15,300 waiting for the bank, 456 flats not yet paid." Then Import bank statement (CSV), then a table of payments waiting (flat, amount, UTR, days waiting, Match or Reject). Every amount links to its payment or bank line. No chart for the demo: four numbers and a table say it better.
 8. **Log check** (Society page, all members). "Society log: 31 entries, unbroken. Latest fingerprint 4f2a...c91e." Button "Check again" calls `verify_audit_chain`. Below, the last 20 log entries in plain words.
@@ -174,6 +176,7 @@ Every screen needs loading, empty and error states, keyboard focus and reduced m
 ## 10. Still open
 
 - Real SMS needs a DLT-registered sender in India; the pitch uses test numbers.
+- Passkeys are set up for `localhost` (ports 8765 to 8768). On the app's https address (e.g. Vercel), change the site ID and origins in Authentication, Passkeys; fingerprints set up on localhost then need setting up again. Phones need that https address.
 - Payment gateway (automatic confirmation) after version 1; RBI rules on payment aggregators apply to anyone who holds the money. Not legal advice.
 - DPDP consent wording for phone numbers and the audit log.
 - Amounts in paise before any real money.

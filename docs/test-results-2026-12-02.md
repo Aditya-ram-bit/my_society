@@ -52,3 +52,24 @@ The scenario has moved on: the President handover is complete, the Secretary han
 - Hard refresh (Ctrl+Shift+R) on the presenting laptop: the browser kept old script files during testing until forced to reload.
 - Reset the database password (it was shared in chat).
 - Migrations: add `SUPABASE_ACCESS_TOKEN` to `.env`, then run `scripts\pull-migrations.ps1`; it writes `supabase/migrations/` over HTTPS and checks each file against the database.
+
+## One-step handover with a fingerprint (later on 2 Dec 2026)
+
+Through the app at `http://localhost:8765`, with Windows Hello:
+- K. Murthy pressed **Hand over to Rohan Mehta**. The first try was refused by Supabase ("MFA enroll is disabled for WebAuthn"), so the check moved to passkeys (migration 09). On the second try Windows Hello asked twice (set up, then confirm) and the handover completed.
+- Rohan Mehta became President (post from the handover), and Murthy's President post closed.
+- The log reads "K. Murthy set up a fingerprint or screen lock (Windows Hello)", then "K. Murthy handed over the President post, confirmed by fingerprint. Rohan Mehta now holds the post." The chain is unbroken at 64 entries.
+- Signed in as Rohan, the notification "President handover is complete" opens the handover page, which says who handed over and how.
+- The Handovers tab still shows, correctly: Kavya's Secretary post from the same election isn't handed over yet.
+
+In the database, as each person, inside transactions that were rolled back:
+- No fingerprint: refused.
+- A fingerprint from 10 minutes ago: refused.
+- Rohan trying to hand over Murthy's post: refused.
+- A fresh fingerprint: would complete.
+
+Not tested through the screens yet: the MySociety desk (asking and approving an action, changing settings), Kavya's Secretary handover, and the payment page opened from a notification.
+
+Fixed: the log line "entered the UTR for ." now says "for a UPI payment" when the amount isn't recorded.
+
+State now: the President handover is complete. Run Rebuild the demo scenario (as Priya or Arjun) before the next rehearsal; Murthy's Windows Hello passkey stays, so next time it asks only once.

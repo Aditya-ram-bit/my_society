@@ -29,11 +29,12 @@ Clickable demo of MySociety (housing-society governance app) for the 2 January 2
 - Front-end wiring (branch `feature/supabase`): `js/config.js` (URL and publishable key), `js/vendor/` (supabase-js 2.119.1 UMD, qrcode-generator 2.0.4), `js/backend.js` (online `MS.sel` / `MS.act`; copies readable rows into `MS.db`), `js/views-backend.js` (phone sign-in and the 8 screens of spec section 8), `css/backend.css` (layout only).
 - Mode: online by default when the library and config load. `?offline=1` or More, Demo controls, switches to offline and sticks in this browser; `?online=1` switches back.
 - The Supabase CLI is not on npm for this setup; it lives at `%LOCALAPPDATA%\supabase-cli\supabase.exe`. `supabase db pull` needs Docker, so pull with `supabase migration fetch --remote`.
-- Requests for database changes go in `docs/requests-for-cloud.md`.
+- Database changes are recorded for the cloud session in `docs/requests-for-cloud.md`.
 - Publishing the demo as one page (claude.ai artifact): `index.html` lists every file in load order, including `js/config.js`, `js/vendor/*`, `js/backend.js`, `js/views-backend.js` and `css/backend.css`, so a bundler that inlines what `index.html` references picks them all up. Online mode calls `https://tjmgdptsiqpuqwwncklt.supabase.co` from the browser; if the page host blocks that, sign-in fails with the network error shown on the card, and "Use the offline demo" on the sign-in card switches to `store.js`.
 - The network Aditya's laptop was on (1 Dec 2026) blocks outgoing Postgres ports (5432, 6543), so the CLI couldn't reach the database from there. `scripts/pull-migrations.ps1` pulls `supabase/migrations/` over HTTPS instead (needs `SUPABASE_ACCESS_TOKEN` in `.env`).
 - Testing several people at once: each browser origin keeps its own sign-in, so serve the app on more than one port and use both `localhost` and `127.0.0.1` (four ports give eight people). Test results: `docs/test-results-2026-12-02.md`.
-- Split of work: the cloud session owns the database (schema, actions, rules, seed). Claude Code owns the front-end wiring and runs the app against the database. Ask the other side before changing their part.
+- Split of work (changed 2 Dec 2026): Aditya asked Claude Code to build the database side too (migrations 07 to 09 are Claude Code's). Apply changes as migrations, save each one in `supabase/migrations/` exactly as applied, and note it in `docs/requests-for-cloud.md` so the cloud session knows.
+- Handover: no codes. Once every approval is in, the outgoing holder presses Hand over and confirms with a fingerprint (a Supabase passkey); the database checks the signed token for a passkey sign-in in the last 5 minutes. Passkeys work only on `localhost` (ports 8765 to 8768) or an https address listed in Authentication, Passkeys; not on 127.0.0.1 or a 192.168 address. Moving to an https host means changing the site ID there.
 
 ## Rules from the brief
 - Every number on screen links to its source.
