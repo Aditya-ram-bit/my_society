@@ -68,8 +68,36 @@ In the database, as each person, inside transactions that were rolled back:
 - Rohan trying to hand over Murthy's post: refused.
 - A fresh fingerprint: would complete.
 
-Not tested through the screens yet: the MySociety desk (asking and approving an action, changing settings), Kavya's Secretary handover, and the payment page opened from a notification.
+Not tested through the screens yet: the payment page opened from a notification. (The desk and Kavya's start are covered below.)
 
 Fixed: the log line "entered the UTR for ." now says "for a UPI payment" when the amount isn't recorded.
 
 State now: the President handover is complete. Run Rebuild the demo scenario (as Priya or Arjun) before the next rehearsal; Murthy's Windows Hello passkey stays, so next time it asks only once.
+
+## MySociety desk (later on 2 Dec 2026)
+
+Through the app, with Kavya, Priya and Arjun signed in at localhost and 127.0.0.1:
+- **Kavya starts the Secretary handover.** The deadline came from the society's setting (7 days), and all 5 committee members were asked to approve.
+- **Cancel (run by Aditya).** Priya asked to cancel; Arjun approved; the handover was cancelled. The committee was told with the reason.
+- **Settings.**
+  - Priya asked for 10 days to approve.
+  - The form stopped a too-short reason and 45 days.
+  - Priya saw "A second team member must approve this." with no Approve button.
+  - A second settings request while one waited was refused.
+  - Arjun approved. The desk shows "Approvals within 10 days".
+  - The committee (6 people) was told, with a link to the log.
+  - The log reads "MySociety changed the handover settings from 7 days … to 10 days … Asked by Priya Nair, approved by Arjun Sen", with the reason.
+  - The chain is unbroken at 70 entries.
+
+In the database, as each person, inside transactions that were rolled back (11 checks, all passed):
+- **Hand over for the outgoing member.** Approving your own request is refused, and so is a duplicate request. Arjun's approval makes Kavya Secretary, recorded as "by two MySociety team members".
+- **Resolve.** It makes an escalated handover ready to hand over.
+- **Cancel.** It needs both people, and turning a request down needs a real note.
+- **Refused:** Rohan (not on the team), a reason that's too short, handing over while escalated, and 45 days.
+
+Fixed from what this found:
+- **Migration 10.** When MySociety acts on a handover, the incoming person is told too; Kavya wasn't, because she isn't on the committee yet. The team's alert now reads "Cancel a handover: …" instead of "cancel handover: …".
+- **The log's MySociety lines** now show the reason.
+- **The first screen** could show the offline sign-in card when nobody was signed in. It now waits for every script to load.
+
+State now: settings for Veracious Vanivillas are 10 days and 0 hours, and Kavya's Secretary handover is open at 0 of 5. Rebuild the demo scenario puts the settings back to 7 days and 0 hours.
