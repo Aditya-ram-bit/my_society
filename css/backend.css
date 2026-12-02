@@ -23,6 +23,18 @@
 .ho-step.on h2 { color: var(--ink); }
 .ho-step .rows { margin-inline: calc(-1 * var(--s5)); }
 
+/* Who gets the post: checked before the fingerprint, changed there if wrong */
+.ho-person { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
+.ho-person .ava { width: 52px; height: 52px; font-family: var(--font-display); font-size: var(--fs-md); }
+.ho-person b { display: block; font-family: var(--font-display); font-size: var(--fs-lg); }
+.ho-person small { color: var(--ink-2); }
+.ho-election { margin-top: var(--s3); }
+.ho-cands { margin-inline: calc(-1 * var(--s5)); }
+.ho-cands .row { width: 100%; text-align: start; }
+.ho-cands .row[aria-pressed="true"] { background: var(--surface-2); }
+.ho-cands .row-end svg { color: var(--ok); }
+.ho-pick .ho-person { margin-bottom: var(--s3); }
+
 /* Fingerprints on More: rows run edge to edge inside the padded panel */
 .fp-list { margin-inline: calc(-1 * var(--s5)); }
 

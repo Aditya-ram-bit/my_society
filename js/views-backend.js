@@ -216,28 +216,148 @@ window.MS = window.MS || {};
     if (!my.can_hand_over) return '';
     const fp = my.fingerprint || {}, m = B.hoMsg[h.id];
     const wait = fp.usable_from ? U.note('Your fingerprint was set up recently. For safety you can hand over from ' + esc(U.dateTime(fp.usable_from)) + '.', 'warn', 'lock') : '';
+    if (B.fp.supported() && !fp.usable_from) B.get('hp:' + h.id, () => B.rpc('handover_person', { p_handover: h.id }));   // ready before the press, so the check opens at once
     return '<section class="panel pad stack" style="margin-block:20px"><h2>Hand over the post</h2>' +
       '<p>When you hand over, ' + esc(h.to.name) + ' becomes ' + esc(h.post_label) + ' at once and your access as ' + esc(h.post_label) + ' ends. Your flat access stays. This can’t be undone.</p>' + wait +
       (B.fp.supported() ? '' : U.note(esc(B.fp.why()), 'warn', 'info')) +
       (m ? '<p class="err-msg" role="alert">' + esc(m) + '</p>' : '') +
       '<div class="cluster"><button class="btn btn-primary" data-act="ho-handover" data-id="' + h.id + '"' + (B.fp.supported() && !fp.usable_from ? '' : ' disabled') + '>' + I('shield') + 'Hand over to ' + esc(h.to.name) + '</button></div>' +
-      '<p class="faint">You confirm with your fingerprint, face or screen lock.' + (fp.set_up ? '' : ' The first time, it asks twice: once to set it up on this device, once to confirm.') + '</p></section>';
+      '<p class="faint">First you check who gets the post, then confirm with your fingerprint, face or screen lock.' + (fp.set_up ? '' : ' The first time, it asks twice: once to set it up on this device, once to confirm.') + '</p></section>';
   }
-  ACT['ho-handover'] = async el => {
-    const id = el.dataset.id;
-    if (!B.fp.supported()) { U.toast(B.fp.why(), 'info'); return; }
-    const done = busy(el, 'Waiting for your fingerprint…');
-    delete B.hoMsg[id];
-    try {
-      if (!(await B.fp.factors()).length) { await B.fp.setUp(); el.textContent = 'Now confirm it…'; }   // first time: set up, then confirm
-      await B.fp.check();
-    } catch (e) { B.hoMsg[id] = B.fp.msg(e); done(); B.drop('ho:' + id); MS.render(); return; }
-    el.textContent = 'Handing over…';
-    try { const r = await B.rpc('hand_over', { p_handover: id }); U.toast(r.message, 'check'); }
-    catch (e) { B.hoMsg[id] = B.msg(e); }
-    B.drop('ho:' + id); B.drop('factors');
+
+  // Before the fingerprint, the outgoing member checks who gets the post, with every detail on record.
+  // Wrong person? They pick the right owner there: the database corrects the recorded result, and the
+  // committee approves again for the new person before anyone can hand over.
+  const HO = {};
+  const hpLoad = async (id) => {
+    const c = B.cache['hp:' + id];
+    if (c && c.state === 'ok') return c.data;
+    const d = await B.rpc('handover_person', { p_handover: id });
+    B.cache['hp:' + id] = { state: 'ok', data: d };
+    return d;
+  };
+  const KIND_WORD = { owner: 'owner', tenant: 'tenant', family: 'family member' };
+  const personCard = (p, role) => {
+    const fl = p.flats || [], certs = fl.filter(f => f.cert_no).map(f => 'No. ' + esc(f.cert_no) + (fl.length > 1 ? ' (' + esc(f.flat) + ')' : ''));
+    return '<div class="ho-person"><span class="ava" aria-hidden="true">' + esc(U.initials(p.name)) + '</span><div><b>' + esc(p.name) + '</b><small>' + esc(role) + '</small></div></div>' +
+      '<dl class="kv">' +
+      '<dt>Flat</dt><dd>' + (fl.length ? fl.map(f => esc(f.flat) + ', ' + esc(KIND_WORD[f.kind] || f.kind) + (f.since ? ' since ' + esc(U.date(f.since)) : '') + (f.status === 'active' ? '' : ' (' + esc(f.status) + ')')).join('<br>') : 'None on record') + '</dd>' +
+      '<dt>Share certificate</dt><dd class="num">' + (certs.join(', ') || 'None on record') + '</dd>' +
+      '<dt>Mobile</dt><dd class="num">' + (p.phone_last4 ? 'Ends in ' + esc(p.phone_last4) : 'None on record') + '</dd>' +
+      '<dt>On MySociety</dt><dd>' + (p.signed_up ? 'Signed up' : 'Not signed up yet') + '</dd>' +
+      '<dt>Committee now</dt><dd>' + ((p.posts || []).length ? p.posts.map(x => esc(x.post) + (x.since ? ' since ' + esc(U.date(x.since)) : '')).join(', ') : 'No post') + '</dd>' +
+      '<dt>Recorded result</dt><dd>' + ((p.elected || []).length ? 'Elected ' + esc(p.elected.join(' and ')) : 'Not named') + '</dd>' +
+      '</dl>';
+  };
+  const electionLine = (e) => '<p class="faint ho-election">Election held on ' + esc(U.date(e.held_on)) + '. Result recorded by ' + esc(e.recorded_by || 'a committee member') + ' on ' + esc(U.date(e.recorded_at)) + '.' +
+    (e.doc_path ? ' <button class="link-btn" data-act="ho-doc" data-path="' + esc(e.doc_path) + '">Open the result document</button>' : ' No result document was added.') + '</p>';
+  const hoErrLine = (s) => '<p class="err-msg" role="alert" id="ho-err"' + (s.err ? '' : ' hidden') + '>' + esc(s.err || '') + '</p>';
+  const hoErr = (id, m) => { if (HO[id]) HO[id].err = m; const p = document.getElementById('ho-err'); if (p) { p.textContent = m; p.hidden = !m; } };
+  function hoSheet(id) {
+    const s = HO[id], p = s.p, h = s.h;
+    let title, body, foot;
+    if (s.mode === 'confirm') {
+      title = 'Is this the right person?';
+      body = '<p class="muted" style="margin-bottom:16px">Check this is who the society elected ' + esc(h.post_label) + '. When you hand over, they get the post at once. This can’t be undone.</p>' +
+        personCard(p, 'Gets the ' + h.post_label + ' post') +
+        (p.signed_up ? '' : U.note(esc(p.name) + ' hasn’t signed up to MySociety yet. The ' + esc(h.post_label) + ' screens open for them once they sign in.', 'warn', 'info')) +
+        electionLine(p.election) + hoErrLine(s);
+      foot = '<button class="btn btn-primary" data-act="ho-go" data-id="' + esc(id) + '">' + I('shield') + 'Yes, hand over to ' + esc(p.name) + '</button>' +
+        (p.candidates ? '<button class="btn btn-ghost" data-act="ho-change" data-id="' + esc(id) + '">No, change the person</button>' : '');
+    } else {
+      const c = p.candidates || [], pick = c.find(o => o.id === s.pick);
+      title = 'Change the person';
+      body = '<form data-form="ho-change" id="ho-change-f" data-id="' + esc(id) + '" class="stack" novalidate>' +
+        '<p class="muted">Pick the owner the society elected ' + esc(h.post_label) + '. The recorded result is corrected, every committee member approves again for them, and everyone is told. You hand over after that.</p>' +
+        (c.length > 6 ? '<input class="input" type="search" placeholder="Search by name or flat" aria-label="Search owners" data-filter=".ho-cand">' : '') +
+        (c.length ? '<ul class="rows ho-cands">' + c.map(o => '<li class="ho-cand" data-text="' + esc((o.name + ' ' + o.flats).toLowerCase()) + '"><button type="button" class="row" data-act="ho-pick" data-id="' + esc(id) + '" data-p="' + esc(o.id) + '" aria-pressed="' + (s.pick === o.id) + '"><span class="ava" aria-hidden="true">' + esc(U.initials(o.name)) + '</span><div class="row-main"><b>' + esc(o.name) + '</b><small>' + esc(o.flats) + '</small></div><div class="row-end">' + (s.pick === o.id ? I('check') : '') + '</div></button></li>').join('') + '</ul>'
+          : U.note('No other owner is on record, so there is nobody to pick. Ask MySociety.', 'warn', 'info')) +
+        '<div id="ho-pick-detail"></div>' +
+        '<label class="field"><span>Why is ' + esc(p.name) + ' the wrong person?</span><textarea class="textarea" name="reason" required minlength="10" maxlength="400" placeholder="For example: the signed result names a different owner."></textarea><small>The committee, both people and MySociety see this, and it goes in the society log.</small></label>' +
+        hoErrLine(s) + '</form>';
+      foot = '<button class="btn btn-primary" type="submit" form="ho-change-f" id="ho-change-go"' + (pick ? '' : ' disabled') + '>' + (pick ? 'Change to ' + esc(pick.name) : 'Pick a person first') + '</button>' +
+        '<button class="btn btn-ghost" data-act="ho-back" data-id="' + esc(id) + '">Back</button>';
+    }
+    const open = document.querySelector('#sheet-root.open .sheet[data-ho="' + id + '"]');
+    if (open) {   // switch between check and change inside the open sheet
+      open.querySelector('#sheet-title').textContent = title;
+      const b = open.querySelector('.sheet-b'); b.innerHTML = body; b.scrollTop = 0;
+      open.querySelector('.sheet-f').innerHTML = foot;
+      const f = open.querySelector('.sheet-b input, .sheet-f .btn:not([disabled])'); if (f) f.focus({ preventScroll: true });
+    } else {
+      U.sheet(title, body, foot);
+      document.querySelector('#sheet-root .sheet').dataset.ho = id;
+    }
+  }
+  // The first time on this device: set it up, then confirm
+  const fpConfirm = async (el) => {
+    if (!(await B.fp.factors()).length) { await B.fp.setUp(); el.textContent = 'Now confirm it…'; }
+    await B.fp.check();
+  };
+  const hoAfter = async (id) => {
+    delete HO[id]; B.drop('ho:' + id); B.drop('hp:' + id); B.drop('factors');
     try { await B.refresh(); } catch (e) { /* noted by backend */ }
     MS.render({ shell: true });
+  };
+  ACT['ho-handover'] = async el => {
+    const id = el.dataset.id, st = B.cache['ho:' + id];
+    if (!B.fp.supported()) { U.toast(B.fp.why(), 'info'); return; }
+    if (!st || st.state !== 'ok') return;
+    delete B.hoMsg[id];
+    const done = busy(el, 'Loading…');
+    try { HO[id] = { mode: 'confirm', h: st.data, p: await hpLoad(id), cand: {}, pick: null, err: '' }; }
+    catch (e) { done(); B.hoMsg[id] = B.msg(e); MS.render(); return; }
+    done(); hoSheet(id);
+  };
+  ACT['ho-change'] = el => { const s = HO[el.dataset.id]; if (!s) return; s.mode = 'change'; s.err = ''; hoSheet(el.dataset.id); };
+  ACT['ho-back'] = el => { const s = HO[el.dataset.id]; if (!s) return; s.mode = 'confirm'; s.err = ''; hoSheet(el.dataset.id); };
+  ACT['ho-pick'] = async el => {
+    const id = el.dataset.id, pid = el.dataset.p, s = HO[id]; if (!s) return;
+    const o = (s.p.candidates || []).find(c => c.id === pid); if (!o) return;
+    s.pick = pid; hoErr(id, '');
+    document.querySelectorAll('.ho-cand .row').forEach(b => { const on = b.dataset.p === pid; b.setAttribute('aria-pressed', on); b.querySelector('.row-end').innerHTML = on ? I('check') : ''; });
+    const box = document.getElementById('ho-pick-detail'), go = document.getElementById('ho-change-go');
+    go.disabled = true; go.textContent = 'Change to ' + o.name;
+    box.innerHTML = '<p class="muted" aria-busy="true">Loading ' + esc(o.name) + '’s details…</p>';
+    try {
+      const d = s.cand[pid] || (s.cand[pid] = await B.rpc('handover_person', { p_handover: id, p_profile: pid }));
+      if (s.pick !== pid) return;   // they picked someone else meanwhile
+      const other = (d.elected || []).filter(x => x !== s.h.post_label);
+      box.innerHTML = '<section class="panel pad ho-pick">' + personCard(d, 'Would get the ' + s.h.post_label + ' post') + '</section>' +
+        (other.length ? U.note(esc(d.name) + ' is also in the recorded result as ' + esc(other.join(' and ')) + '. That stays as it is.', 'warn', 'info') : '');
+      go.disabled = false;
+      box.scrollIntoView({ block: 'nearest' });
+    } catch (e) { if (s.pick === pid) box.innerHTML = '<p class="err-msg" role="alert">' + esc(B.msg(e)) + '</p>'; }
+  };
+  ACT['ho-go'] = async el => {
+    const id = el.dataset.id; if (!HO[id]) return;
+    hoErr(id, '');
+    const done = busy(el, 'Waiting for your fingerprint…');
+    try { await fpConfirm(el); } catch (e) { done(); hoErr(id, B.fp.msg(e)); return; }
+    el.textContent = 'Handing over…';
+    try { const r = await B.rpc('hand_over', { p_handover: id }); U.closeSheet(); U.toast(r.message, 'check'); }
+    catch (e) { done(); hoErr(id, B.msg(e)); B.drop('ho:' + id); MS.render(); return; }
+    await hoAfter(id);
+  };
+  FORM['ho-change'] = async f => {
+    const id = f.dataset.id, s = HO[id]; if (!s) return;
+    const why = f.elements.reason.value.trim(), go = document.getElementById('ho-change-go');
+    if (!s.pick) { hoErr(id, 'Pick the person the society elected.'); return; }
+    if (why.length < 10) { hoErr(id, 'Say why, in a few words.'); f.elements.reason.focus(); return; }
+    hoErr(id, '');
+    const done = busy(go, 'Waiting for your fingerprint…');
+    try { await fpConfirm(go); } catch (e) { done(); hoErr(id, B.fp.msg(e)); return; }
+    go.textContent = 'Changing…';
+    try { const r = await B.rpc('correct_handover_recipient', { p_handover: id, p_profile: s.pick, p_reason: why }); U.closeSheet(); U.toast(r.message, 'check'); }
+    catch (e) { done(); hoErr(id, B.msg(e)); return; }
+    await hoAfter(id);
+  };
+  ACT['ho-doc'] = async el => {
+    const done = busy(el, 'Opening…');
+    const { data, error } = await B.client.storage.from('society-docs').createSignedUrl(el.dataset.path, 120);
+    done();
+    if (error || !data) { U.toast('That document isn’t in the society’s files.', 'info'); return; }
+    window.open(data.signedUrl, '_blank', 'noopener');
   };
   ACT['ho-approve'] = el => { const id = el.dataset.id; busy(el, 'Approving…'); B.drop('ho:' + id); run(() => B.rpc('decide_handover', { p_handover: id, p_approve: true, p_reason: null }), r => r === 'ready' ? 'Approved. That was the last approval, so the outgoing member can hand over now.' : 'Approved. Your approval is recorded.'); };
   ACT['ho-object'] = el => reasonForm('Object to this handover', 'Say what is wrong. Your reason goes to MySociety and the committee.', 'Object', 'ho-object', el.dataset.id);
@@ -596,6 +716,7 @@ window.MS = window.MS || {};
       case 'handover.code_opened': return who + ' opened their handover code.';
       case 'handover.code_wrong': return who + ' entered a wrong code. ' + (d.tries_left == null ? '' : d.tries_left <= 0 ? 'The code is now locked.' : d.tries_left + (d.tries_left === 1 ? ' try left.' : ' tries left.'));
       case 'handover.confirmed': return who + ' confirmed the handover with their code.';
+      case 'handover.recipient_corrected': return who + ' changed who gets the ' + (d.post ? B.postName(d.post) + ' ' : '') + 'post from ' + (d.from || '?') + ' to ' + (d.to || '?') + (d.method ? ', confirmed by ' + d.method : '') + (d.reason ? ': “' + d.reason + '”' : '') + '. The committee approves again.';
       case 'handover.ready': return 'Every approval is in. ' + (d.from ? d.from + ' can hand over now.' : 'The outgoing member can hand over now.');
       case 'handover.completed': return (d.by === 'outgoing' ? (d.from || who) + ' handed over the ' + (d.post ? B.postName(d.post) + ' ' : '') + 'post' + (d.method ? ', confirmed by ' + d.method : '') : 'The ' + (d.post ? B.postName(d.post) + ' ' : '') + 'handover completed' + (d.by === 'mysociety' ? ' by two MySociety team members' : '')) + (d.to ? '. ' + d.to + ' now holds the post.' : '.');
       case 'security.fingerprint_added': return who + ' set up a fingerprint or screen lock' + (d.device ? ' (' + d.device + ')' : '') + '.';
