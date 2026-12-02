@@ -24,7 +24,7 @@ window.MS = window.MS || {};
   B.online = true;
   const SOC = MS.CONFIG.society;
   const sb = B.client = window.supabase.createClient(MS.CONFIG.supabaseUrl, MS.CONFIG.supabaseKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, experimental: { passkey: true } }
   });
 
   /* ---------- session: display prefs carry over from offline; who you are comes from the database ---------- */
@@ -222,35 +222,37 @@ window.MS = window.MS || {};
 
   /* ---------- fingerprint confirmation (Supabase MFA WebAuthn) ---------- */
   // The browser ties a fingerprint to this web address. It needs a secure page with a name (localhost or https), not a bare IP.
-  const FP_KEY = 'mysociety-fp:';
+  // Fingerprint, face or screen lock: a Supabase passkey (Authentication, Passkeys; site ID must match the address).
+  // Confirming is a passkey sign-in, which gives a fresh session whose signed token says "passkey, just now";
+  // the database's hand_over() accepts only that, from the last 5 minutes.
   B.fp = {
     supported: () => !!(window.PublicKeyCredential && window.isSecureContext) && !/^[\d.]+$|^\[/.test(location.hostname),
     why: () => !window.isSecureContext ? 'Fingerprint confirmation needs the app’s secure address (https). This address isn’t secure.'
       : /^[\d.]+$|^\[/.test(location.hostname) ? 'Fingerprint confirmation needs the app’s web address, not a number address like ' + location.hostname + '. Open it at localhost or its https address.'
       : 'This browser can’t do fingerprint confirmation. Use Chrome, Safari or Edge on your phone or laptop.',
-    factors: async () => {
-      const { data, error } = await sb.auth.mfa.listFactors(); if (error) throw error;
-      return ((data && data.all) || []).filter(f => f.factor_type === 'webauthn' && f.status === 'verified');
-    },
-    // Set up on this device. Setting up is itself a fresh fingerprint check, so the next action can follow at once.
-    setUp: async () => {
-      const os = (navigator.userAgentData && navigator.userAgentData.platform) || (/android/i.test(navigator.userAgent) ? 'Android' : /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone' : /mac/i.test(navigator.userAgent) ? 'Mac' : /windows/i.test(navigator.userAgent) ? 'Windows' : 'this device');
-      const name = 'MySociety on ' + os + ', ' + new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-      const { data, error } = await sb.auth.mfa.webauthn.register({ friendlyName: name }); if (error) throw error;
-      const f = (await B.fp.factors()).find(x => x.friendly_name === name);
-      if (f) try { localStorage.setItem(FP_KEY + B.me(), f.id); } catch (e) { /* private window */ }
+    factors: async () => { const { data, error } = await sb.auth.passkey.list(); if (error) throw error; return data || []; },
+    setUp: async () => { const { data, error } = await sb.auth.registerPasskey(); if (error) throw error; return data; },
+    // A device can hold passkeys of several people. If the one picked belongs to someone else, put this person's
+    // session back and say so; the database would refuse the other account anyway.
+    check: async () => {
+      const { data: cur } = await sb.auth.getSession(), prev = cur && cur.session;
+      const { data, error } = await sb.auth.signInWithPasskey(); if (error) throw error;
+      const who = data && (data.user || (data.session && data.session.user));
+      if (prev && who && who.id !== prev.user.id) {
+        await sb.auth.setSession({ access_token: prev.access_token, refresh_token: prev.refresh_token });
+        throw new Error('That fingerprint belongs to another person’s account on this device. Nothing changed; pick your own.');
+      }
       return data;
     },
-    // Check with the fingerprint set up on this device (or the only one there is)
-    check: async (list) => {
-      let mine = null; try { mine = localStorage.getItem(FP_KEY + B.me()); } catch (e) { /* private window */ }
-      const f = list.find(x => x.id === mine) || list[list.length - 1];
-      const { data, error } = await sb.auth.mfa.webauthn.authenticate({ factorId: f.id }); if (error) throw error;
-      return data;
-    },
-    remove: async (id) => { const { error } = await sb.auth.mfa.unenroll({ factorId: id }); if (error) throw error; },
+    remove: async (id) => { const { error } = await sb.auth.passkey.delete({ passkeyId: id }); if (error) throw error; },
     // A plain sentence for what went wrong in the browser's fingerprint step
-    msg: (e) => { const m = msg(e); return /not ?allowed|timed out|cancel|abort/i.test(m + (e && e.name)) ? 'The fingerprint check was cancelled or timed out. Nothing changed; try again.' : m; }
+    msg: (e) => {
+      const m = msg(e), c = (e && (e.code || e.name)) || '';
+      if (/passkey_disabled/.test(c + m)) return 'Fingerprint confirmation isn’t switched on for this app yet. Tell MySociety.';
+      if (/credential_not_found/.test(c + m)) return 'This fingerprint isn’t set up with MySociety any more. Set it up again on More.';
+      if (/credential_exists/.test(c + m)) return 'This device is already set up for you.';
+      return /not ?allowed|timed out|cancel|abort/i.test(m + c) ? 'The fingerprint check was cancelled or timed out. Nothing changed; try again.' : m;
+    }
   };
   B.markRead = async () => {
     const ids = (B.data.notifs || []).filter(n => !n.read_at).map(n => n.id); if (!ids.length) return;

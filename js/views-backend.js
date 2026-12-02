@@ -221,7 +221,7 @@ window.MS = window.MS || {};
       (B.fp.supported() ? '' : U.note(esc(B.fp.why()), 'warn', 'info')) +
       (m ? '<p class="err-msg" role="alert">' + esc(m) + '</p>' : '') +
       '<div class="cluster"><button class="btn btn-primary" data-act="ho-handover" data-id="' + h.id + '"' + (B.fp.supported() && !fp.usable_from ? '' : ' disabled') + '>' + I('shield') + 'Hand over to ' + esc(h.to.name) + '</button></div>' +
-      '<p class="faint">You confirm with your fingerprint, face or screen lock.' + (fp.set_up ? '' : ' The first time, this device asks you to set it up; it takes a few seconds.') + '</p></section>';
+      '<p class="faint">You confirm with your fingerprint, face or screen lock.' + (fp.set_up ? '' : ' The first time, it asks twice: once to set it up on this device, once to confirm.') + '</p></section>';
   }
   ACT['ho-handover'] = async el => {
     const id = el.dataset.id;
@@ -229,8 +229,8 @@ window.MS = window.MS || {};
     const done = busy(el, 'Waiting for your fingerprint…');
     delete B.hoMsg[id];
     try {
-      const list = await B.fp.factors();
-      if (list.length) await B.fp.check(list); else await B.fp.setUp();   // setting up counts as a fresh check
+      if (!(await B.fp.factors()).length) { await B.fp.setUp(); el.textContent = 'Now confirm it…'; }   // first time: set up, then confirm
+      await B.fp.check();
     } catch (e) { B.hoMsg[id] = B.fp.msg(e); done(); B.drop('ho:' + id); MS.render(); return; }
     el.textContent = 'Handing over…';
     try { const r = await B.rpc('hand_over', { p_handover: id }); U.toast(r.message, 'check'); }
@@ -571,7 +571,7 @@ window.MS = window.MS || {};
   // Removing one needs a fresh check first (the sign-in service asks for it), so a borrowed phone can't strip it.
   ACT['fp-remove'] = async el => {
     const done = busy(el, 'Confirm with your fingerprint…'); B.fpMsg = '';
-    try { await B.fp.check(await B.fp.factors()); await B.fp.remove(el.dataset.id); U.toast('Removed.', 'check'); }
+    try { await B.fp.check(); await B.fp.remove(el.dataset.id); U.toast('Removed.', 'check'); }
     catch (e) { B.fpMsg = B.fp.msg(e); done(); }
     B.drop('factors'); B.drop('ho:'); try { await B.refresh(); } catch (e) { /* noted */ } MS.render({ shell: true });
   };
