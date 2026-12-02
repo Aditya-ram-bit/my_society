@@ -422,6 +422,9 @@ window.MS = window.MS || {};
   window.addEventListener('scroll', () => { if (ticking) return; ticking = true; requestAnimationFrame(() => { const tp = document.getElementById('top'); if (tp) tp.classList.toggle('scrolled', window.scrollY > 8); ticking = false; }); }, { passive: true });
   window.addEventListener('hashchange', () => { U.closeSheet(); render(); });
 
-  // Online mode restores a saved sign-in first, so the first screen is the right one
-  Promise.all([Promise.race([MS.media.init(), new Promise(r => setTimeout(r, 1500))]), MS.backend ? MS.backend.ready : null]).then(() => render({ shell: true }));
+  // Online mode restores a saved sign-in first, so the first screen is the right one. Wait for the whole page too:
+  // signed out, the sign-in check can finish before js/views-backend.js has run, and the first screen would be the
+  // offline sign-in card.
+  const pageLoaded = document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true })) : null;
+  Promise.all([Promise.race([MS.media.init(), new Promise(r => setTimeout(r, 1500))]), MS.backend ? MS.backend.ready : null, pageLoaded]).then(() => render({ shell: true }));
 })();
