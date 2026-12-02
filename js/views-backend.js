@@ -613,7 +613,7 @@ window.MS = window.MS || {};
       case 'bill.approve': return who + ' approved ' + (d.vendor || 'a bill') + ', ' + inr(d.amount) + '.';
       case 'bill.hold': return who + ' held ' + (d.vendor || 'a bill') + ', ' + inr(d.amount) + (d.note ? ': “' + d.note + '”' : '.');
       default:
-        if (/^mysociety\./.test(e.action)) return 'MySociety ' + (DONE[e.action.slice(10)] || e.action.slice(10).replace(/_/g, ' ')) + (d.for ? ' for ' + d.for : '') + '. Asked by ' + (d.asked_by || '?') + ', approved by ' + (d.approved_by || '?') + '.';
+        if (/^mysociety\./.test(e.action)) return 'MySociety ' + (DONE[e.action.slice(10)] || e.action.slice(10).replace(/_/g, ' ')) + (d.for ? ' for ' + d.for : '') + '. Asked by ' + (d.asked_by || '?') + ', approved by ' + (d.approved_by || '?') + (d.reason ? ': “' + d.reason + '”' : '.');
         return who + ': ' + e.action.replace(/[._]/g, ' ') + '.';
     }
   };
