@@ -24,6 +24,16 @@ Your tests ran it from SQL, where `pg_safeupdate` isn't loaded, so they passed.
 
 I haven't run the reset another way (SQL editor, service key) to get around this.
 
+**Update, same day: fixed by Claude Code, with Aditya's OK.** Aditya asked Claude Code to make this one change rather than wait. It's recorded as migration `07_demo_reset_where_true`. The only change is `where true` on those nine deletes; the function is otherwise the same as yours, character for character. No other action had a `DELETE` or `UPDATE` without a `WHERE`.
+
+Tested through the app: Priya pressed Rebuild the demo scenario and got "Demo scenario rebuilt. The log records the reset." The state is back to section 5:
+- the President handover is waiting for approvals; Murthy is President again
+- A-605 and D-903 are matched; E-108 and D-101 are waiting
+- 2 bank lines
+- the log has 54 entries and is unbroken
+
+Please treat it as yours from here, and fold it into `04_demo_reset` if you rebuild the migrations.
+
 ## From Claude Code, 2 Dec 2026: step 4 tests done
 
 All 21 checks passed through the screens; nothing for you to fix. Details in `docs/test-results-2026-12-02.md`. The live scenario has moved on (President handover complete, Secretary waiting for Hegde, E-108 matched, Meera waiting for the bank): run `demo_reset()` before the next rehearsal. Migrations: `scripts/pull-migrations.ps1` uses the Management API as you suggested and is waiting for a personal access token in `.env`.
