@@ -284,7 +284,14 @@ window.MS = window.MS || {};
     suggest: el => askAssistant(el.dataset.q),
     'go-ask': () => (MS.openAsk ? MS.openAsk() : go('assistant')),
     'go-more': () => go('more'),
-    notes: () => { const list = notes(); if (online()) MS.backend.markRead(); U.sheet('Notifications', list.length ? '<ul class="rows notes" style="margin:-8px -24px">' + list.map(n => '<li><a class="row" href="#' + n.href + '" data-act="sheet-close-go"><div class="row-ico"' + (n.tone === 'bad' ? ' style="color:var(--bad);background:var(--bad-bg)"' : '') + '>' + I(n.icon) + '</div><div class="row-main"><b>' + esc(n.title) + '</b><small>' + esc(n.sub) + '</small></div>' + I('chev', 'chev') + '</a></li>').join('') + '</ul>' : U.empty('bell', 'You’re all caught up', 'New decisions, votes and notices will appear here.')); },
+    notes: () => {
+      // Every notification is a link to the page it is about; read ones stay under "Earlier" so they can be opened again
+      const list = notes(), earlier = online() ? MS.backend.notesEarlier() : [];
+      if (online()) MS.backend.markRead();
+      const row = (n, old) => '<li><a class="row" href="#' + esc(n.href) + '" data-act="sheet-close-go"' + (old ? ' style="opacity:.78"' : '') + '><div class="row-ico"' + (n.tone === 'bad' ? ' style="color:var(--bad);background:var(--bad-bg)"' : '') + '>' + I(n.icon) + '</div><div class="row-main"><b' + (old ? ' style="font-weight:500"' : '') + '>' + esc(n.title) + '</b><small>' + esc(n.sub) + '</small></div>' + I('chev', 'chev') + '</a></li>';
+      U.sheet('Notifications', (list.length ? '<ul class="rows notes" style="margin:-8px -24px">' + list.map(n => row(n)).join('') + '</ul>' : U.empty('bell', 'You’re all caught up', 'New decisions, votes and notices will appear here.')) +
+        (earlier.length ? '<p class="faint" style="margin:20px 0 4px">Earlier</p><ul class="rows notes" style="margin:0 -24px -8px">' + earlier.map(n => row(n, true)).join('') + '</ul>' : ''));
+    },
     lang: el => { MS.session.lang = el.dataset.l || el.dataset.v; MS.save(); U.closeSheet(); render({ shell: true }); },
     'lang-sheet': () => langSheet(),
     text: el => { MS.session.text = el.dataset.v; MS.save(); render(); },

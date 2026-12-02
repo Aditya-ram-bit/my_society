@@ -1,5 +1,5 @@
 /* Screens that need the live database (docs/backend-v1.md, section 8): phone sign-in, committee handover
-   (tracker, codes, start), MySociety team desk, UPI payment, collections, and the log check.
+   (tracker with the one-press Hand over, start), MySociety desk with settings, fingerprint card on More, payment page, UPI payment, collections, and the log check.
    Built from the existing tokens and components only. Loads after app.js; does nothing to offline screens
    except point the new routes at the live database. */
 window.MS = window.MS || {};
@@ -21,7 +21,7 @@ window.MS = window.MS || {};
   ACT.mode = el => B.setMode(el.dataset.v);
 
   const page = (h) => '<div class="page">' + h + '</div>';
-  const LIVE = { handovers: 'Committee handovers', 'handover-': 'Handover', 'handover-start': 'Start a handover', team: 'Handovers and requests', collections: 'Collections', log: 'Society log' };
+  const LIVE = { handovers: 'Committee handovers', 'handover-': 'Handover', 'handover-start': 'Start a handover', team: 'MySociety desk', collections: 'Collections', log: 'Society log', 'payment-': 'Payment' };
 
   /* Offline: the new screens say plainly that they read the live database */
   if (!B.online) {
@@ -30,14 +30,22 @@ window.MS = window.MS || {};
   }
 
   /* ---------- navigation: the screens each role needs ---------- */
-  Object.assign(MS.NAV_LABEL, { handovers: ['Handovers', 'shield'], collections: ['Collections', 'money'], log: ['Society log', 'log'], team: ['Handovers', 'shield'] });
+  Object.assign(MS.NAV_LABEL, { handovers: ['Handovers', 'shield'], collections: ['Collections', 'money'], log: ['Society log', 'log'], team: ['Desk', 'shield'] });
   const N = MS.NAV;
   N.committee = { tabs: ['today', 'handovers', 'money', 'log', 'more'], side: [['', ['today', 'handovers', 'money', 'bills', 'assistant']], ['Society', ['society', 'log', 'proposals', 'meetings', 'notices']]] };
   N.accountant = { tabs: ['collections', 'money', 'bills', 'log', 'more'], side: [['', ['collections', 'money', 'bills', 'documents', 'assistant']], ['Society', ['society', 'log']]] };
   N.treasurer = { tabs: ['bills', 'collections', 'money', 'decisions', 'more'], side: [['', ['bills', 'collections', 'today', 'decisions', 'money', 'documents', 'assistant']], ['Society', ['society', 'handovers', 'log', 'proposals', 'meetings', 'notices']]] };
-  N.team = { tabs: ['team', 'platform', 'more'], side: [['', ['team', 'platform']]] };
+  N.team = { tabs: ['team', 'platform', 'more'], side: [['', ['team', 'platform']]] };   // the MySociety desk is always there
+  N.owner.side[0][1].splice(1, 0, 'handovers');
   N.owner.side[2][1] = ['society', 'neighbourhood', 'log'];
   ['chair', 'secretary'].forEach(r => { const g = N[r].side[1][1]; ['handovers', 'log'].forEach(k => { if (!g.includes(k)) g.splice(1, 0, k); }); });
+  // Handovers shows in the tabs and the sidebar only while posts are changing hands (an open handover, or an
+  // election in the last 60 days not yet handed over). The rest of the time it lives on the Society page.
+  const inPhase = (k) => k !== 'handovers' || B.phase();
+  Object.keys(N).filter(r => r !== 'team').forEach(r => {
+    const base = N[r];
+    N[r] = { get tabs() { return base.tabs.filter(inPhase); }, get side() { return base.side.map(g => [g[0], g[1].filter(inPhase)]).filter(g => g[1].length); } };
+  });
   const baseHome = MS.homeRoute;
   MS.homeRoute = () => ({ accountant: 'collections', committee: 'today', team: 'team' }[MS.session.role] || baseHome());
 
@@ -116,7 +124,7 @@ window.MS = window.MS || {};
      2-4. COMMITTEE HANDOVER
      ====================================================================== */
   const H_STATE = {
-    awaiting_approvals: ['Waiting for approvals', ''], awaiting_codes: ['Waiting for codes', ''], escalated: ['With MySociety', 'warn'],
+    awaiting_approvals: ['Waiting for approvals', ''], ready: ['Ready to hand over', ''], escalated: ['With MySociety', 'warn'],
     completed: ['Complete', 'ok'], cancelled: ['Cancelled', '']
   };
   const hChip = (s) => '<span class="chip ' + (H_STATE[s] || ['', ''])[1] + (s === 'completed' || s === 'cancelled' ? ' settled' : '') + '">' + esc((H_STATE[s] || [s])[0]) + '</span>';
@@ -136,7 +144,8 @@ window.MS = window.MS || {};
     S.handovers().forEach(h => {
       const a = (B.data.approvals || []).find(x => x.handover_id === h.id && x.approver_id === me());
       if (h.status === 'awaiting_approvals' && a && !a.decision) out.push({ href: 'handover-' + h.id, title: 'Approve the ' + h.label + ' handover', sub: h.fromName + ' to ' + h.toName + '. Answer by ' + shortDate(h.deadline_at), urgent: true });
-      if (h.status === 'awaiting_codes' && (h.from_profile === me() || h.to_profile === me())) out.push({ href: 'handover-' + h.id, title: 'Enter your handover code', sub: h.label + ': ' + h.fromName + ' to ' + h.toName, urgent: true });
+      if (h.status === 'ready' && h.from_profile === me()) out.push({ href: 'handover-' + h.id, title: 'Hand over the ' + h.label + ' post', sub: 'Everyone approved. ' + h.toName + ' takes over when you confirm with your fingerprint.', urgent: true });
+      if (h.status === 'ready' && h.to_profile === me()) out.push({ href: 'handover-' + h.id, title: 'Everyone approved your ' + h.label + ' handover', sub: h.fromName + ' hands the post over next.', urgent: false });
     });
     myElected().filter(x => !x.handover && !x.holds).forEach(x => out.push({ href: 'handover-start', title: 'Start your ' + x.label + ' handover', sub: 'You were elected on ' + shortDate(x.e.held_on), urgent: true }));
     return out;
@@ -162,21 +171,20 @@ window.MS = window.MS || {};
       if (st.state === 'error') return page(U.head('Handover', '', '', back) + failed(st.error, 'ho:' + id));
       const h = st.data, my = h.me || {}, appr = h.approvals || [];
       const done = appr.filter(a => a.decision === 'approve').length;
-      const party = (p) => (h.parties || []).find(x => x.party === p);
       const sub = esc(h.from.name) + ' to ' + esc(h.to.name) + '. Started ' + esc(U.date(h.started_at)) + '.';
+      const how = () => h.completed_by === 'mysociety' ? 'Handed over by two MySociety team members for ' + esc(h.from.name) + '.'
+        : h.confirmed_with === 'fingerprint' ? esc(h.from.name) + ' handed over and confirmed with their fingerprint.' : esc(h.from.name) + ' handed over.';
       // Only the sentence for the current state is built: the others may refer to dates that don't exist yet
       const status = ({
         awaiting_approvals: () => 'Every other committee member must approve by ' + esc(U.dateTime(h.deadline_at)) + '. An objection, or no answer by then, sends it to MySociety.',
-        awaiting_codes: () => 'The committee has approved. Now ' + esc(h.from.name) + ' and ' + esc(h.to.name) + ' each enter their own code.',
+        ready: () => 'Everyone approved' + (h.ready_at ? ' on ' + esc(U.date(h.ready_at)) : '') + '. ' + (my.role === 'outgoing' ? 'You hand the post over next.' : esc(h.from.name) + ' hands the post over next, confirming with their fingerprint.'),
         escalated: () => 'With MySociety. ' + (h.escalation_reason ? 'Reason: ' + esc(h.escalation_reason.replace(/[.\s]+$/, '')) + '. ' : '') + 'They check the election documents, then resolve or cancel it.',
-        completed: () => 'Complete on ' + esc(U.date(h.completed_at)) + '. ' + esc(h.to.name) + ' now holds the post, and the app’s permissions moved with it.',
+        completed: () => 'Complete on ' + esc(U.date(h.completed_at)) + '. ' + esc(h.to.name) + ' now holds the post, and the app’s permissions moved with it. ' + how(),
         cancelled: () => 'Cancelled by MySociety. Nobody’s post changed.'
       }[h.status] || (() => ''))();
       // Step 1: approvals
       const apRow = (a) => '<li class="row" style="cursor:default"><div class="row-main"><b>' + esc(a.name) + '</b><small>' + esc(a.post || 'Committee') + '</small>' + (a.decision === 'object' && a.reason ? '<p style="margin-top:4px">“' + esc(a.reason) + '”</p>' : '') + '</div><div class="row-end">' +
         (a.decision === 'approve' ? '<span class="q-ok">Approved, ' + esc(shortDate(a.at)) + '</span>' : a.decision === 'object' ? '<span class="q-hold">Objected, ' + esc(shortDate(a.at)) + '</span>' : '<span class="muted">Waiting</span>') + '</div></li>';
-      // Step 2: codes
-      const codeRow = (p, person) => { const x = party(p); const word = h.status === 'completed' || (x && x.confirmed) ? 'Confirmed' + (x && x.confirmed_by === 'mysociety' ? ' by MySociety' : '') : h.status === 'awaiting_codes' ? (x ? 'Waiting' : 'No working code') : 'Not issued yet'; return '<li class="row" style="cursor:default"><div class="row-main"><b>' + esc(person.name) + '</b><small>' + (p === 'outgoing' ? 'Outgoing ' : 'Incoming ') + esc(h.post_label) + '</small></div><div class="row-end"><span class="' + (/Confirmed/.test(word) ? 'q-ok' : 'muted') + '">' + esc(word) + '</span></div></li>'; };
       const step = (n, title, on, body) => '<li class="ho-step' + (on ? ' on' : '') + '"><h2><span class="num">' + n + '.</span> ' + esc(title) + '</h2>' + body + '</li>';
       let mine = '';
       if (my.role === 'approver' && h.status === 'awaiting_approvals' && !my.decision) {
@@ -185,60 +193,53 @@ window.MS = window.MS || {};
       } else if (my.role === 'approver' && my.decision) {
         mine = '<p class="faint" style="margin-bottom:16px">You ' + (my.decision === 'approve' ? 'approved' : 'objected to') + ' this handover.</p>';
       }
-      const codes = (my.role === 'outgoing' || my.role === 'incoming') && h.status === 'awaiting_codes' ? codePanel(h, my) : '';
       return page(U.head(h.post_label + ' handover', sub, hChip(h.status), back) +
         U.note(status, h.status === 'escalated' ? 'warn' : h.status === 'completed' ? 'ok' : '', h.status === 'completed' ? 'check' : 'info') +
-        codes + mine +
+        handPanel(h, my) + mine +
         '<ol class="ho-steps">' +
           step(1, 'Committee approvals, ' + done + ' of ' + appr.length, h.status === 'awaiting_approvals', appr.length ? '<ul class="rows">' + appr.map(apRow).join('') + '</ul>' : '<p class="faint">There are no other committee members, so no approvals are needed.</p>') +
-          step(2, 'Both codes entered', h.status === 'awaiting_codes', '<ul class="rows">' + codeRow('outgoing', h.from) + codeRow('incoming', h.to) + '</ul>' + (h.status === 'awaiting_approvals' ? '<p class="faint">Codes are issued once every approval is in. Each person gets their own.</p>' : '')) +
-          step(3, 'Post handed over', h.status === 'completed', '<p class="' + (h.status === 'completed' ? '' : 'faint') + '">' + (h.status === 'completed' ? esc(h.to.name) + ' is ' + esc(h.post_label) + ' from ' + esc(U.dateTime(h.completed_at)) + '.' : 'Not yet.') + '</p>') +
+          step(2, 'Handed over by ' + h.from.name, h.status === 'ready', '<p class="' + (h.status === 'completed' ? '' : 'faint') + '">' +
+            (h.status === 'completed' ? esc(h.to.name) + ' is ' + esc(h.post_label) + ' from ' + esc(U.dateTime(h.completed_at)) + '. ' + how()
+              : h.status === 'ready' ? 'Waiting for ' + esc(h.from.name) + '. One press of Hand over, confirmed with a fingerprint, moves the post.'
+              : 'Once every approval is in, ' + esc(h.from.name) + ' hands over with one press, confirmed with a fingerprint.') + '</p>') +
         '</ol>' +
-        '<p class="faint" style="margin-top:16px">Every member can follow a handover. Only the committee approves, and only the two people in it enter codes. <a href="#log">See the society log</a>.</p>');
+        '<p class="faint" style="margin-top:16px">Every member can follow a handover. Only the committee approves, and only the outgoing member hands over; if they can’t, two MySociety team members can. <a href="#log">See the society log</a>.</p>');
     }
   };
 
-  // Screen 3: the code, shown once, then entered
-  B.revealed = {}; B.codeMsg = {};
-  function codePanel(h, my) {
-    const shown = B.revealed[h.id], m = B.codeMsg[h.id];
-    let body = '';
-    if (my.code === 'confirmed') body = U.note('You have confirmed with your code. Waiting for ' + esc(my.role === 'outgoing' ? h.to.name : h.from.name) + '.', 'ok', 'check');
-    else if (my.code === 'locked' || (m && m.locked)) body = U.note('Your code is locked after 5 wrong tries. Ask MySociety for a new code.', 'bad', 'lock');
-    else if (my.code === 'expired') body = U.note('Your code has expired. Ask MySociety for a new code.', 'bad', 'info');
-    else if (my.code === 'none') body = U.note('You have no working code. Ask MySociety for a new code.', 'bad', 'info');
-    else {
-      if (my.code === 'unopened' && !shown) body += '<p>Your code is ready. It is shown once, on this screen only.</p><button class="btn btn-primary" data-act="ho-reveal" data-id="' + h.id + '">' + I('eye') + 'Show my code</button>';
-      if (shown) body += '<p class="ho-code num" aria-label="Your code: ' + esc(shown.split('').join(' ')) + '">' + esc(shown) + '</p>' + U.note('Write it down or keep this screen open. It won’t be shown again.', 'warn', 'info');
-      if (shown || my.code === 'opened') body += '<form data-form="ho-code" data-id="' + h.id + '" class="stack" novalidate><label class="field"><span>Enter your code</span><input class="input ho-code-in num" name="code" data-code required maxlength="9" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX" aria-describedby="ho-help"><small id="ho-help">8 letters and numbers. You can paste it.</small></label>' +
-        (m && !m.ok ? '<p class="err-msg" role="alert">' + esc(m.message) + '</p>' : '') + '<button class="btn btn-primary" type="submit">Confirm the handover</button></form>';
-    }
-    return '<section class="panel pad stack" style="margin-block:20px"><h2>Your code</h2>' + body + '</section>';
+  // Screen 3: Hand over. Only the outgoing member sees it, and only once every approval is in.
+  B.hoMsg = {};
+  function handPanel(h, my) {
+    if (h.status !== 'ready') return '';
+    if (my.role === 'incoming') return U.note('You’ll be told the moment ' + esc(h.from.name) + ' hands over. Your ' + esc(h.post_label) + ' screens open then.', '', 'info');
+    if (my.role === 'mysociety') return '<p class="faint" style="margin-bottom:16px">If ' + esc(h.from.name) + ' can’t hand over, two team members can do it for them from <a href="#team">the desk</a>.</p>';
+    if (!my.can_hand_over) return '';
+    const fp = my.fingerprint || {}, m = B.hoMsg[h.id];
+    const wait = fp.usable_from ? U.note('Your fingerprint was set up recently. For safety you can hand over from ' + esc(U.dateTime(fp.usable_from)) + '.', 'warn', 'lock') : '';
+    return '<section class="panel pad stack" style="margin-block:20px"><h2>Hand over the post</h2>' +
+      '<p>When you hand over, ' + esc(h.to.name) + ' becomes ' + esc(h.post_label) + ' at once and your access as ' + esc(h.post_label) + ' ends. Your flat access stays. This can’t be undone.</p>' + wait +
+      (B.fp.supported() ? '' : U.note(esc(B.fp.why()), 'warn', 'info')) +
+      (m ? '<p class="err-msg" role="alert">' + esc(m) + '</p>' : '') +
+      '<div class="cluster"><button class="btn btn-primary" data-act="ho-handover" data-id="' + h.id + '"' + (B.fp.supported() && !fp.usable_from ? '' : ' disabled') + '>' + I('shield') + 'Hand over to ' + esc(h.to.name) + '</button></div>' +
+      '<p class="faint">You confirm with your fingerprint, face or screen lock.' + (fp.set_up ? '' : ' The first time, this device asks you to set it up; it takes a few seconds.') + '</p></section>';
   }
-  // Codes are 8 characters grouped 4-4; letters only from the code alphabet, upper case
-  document.addEventListener('input', e => {
-    const el = e.target; if (!el.dataset || el.dataset.code == null) return;
-    const raw = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
-    el.value = raw.length > 4 ? raw.slice(0, 4) + '-' + raw.slice(4) : raw;
-  });
-  ACT['ho-reveal'] = async el => {
-    const done = busy(el, 'Opening…');
-    try { B.revealed[el.dataset.id] = await B.rpc('reveal_my_code', { p_handover: el.dataset.id }); }
-    catch (e) { U.toast(B.msg(e), 'info'); done(); }
-    B.drop('ho:' + el.dataset.id); MS.render();
-  };
-  FORM['ho-code'] = async f => {
-    const id = f.dataset.id, code = f.elements.code.value;
-    if (code.replace(/[^A-Z0-9]/gi, '').length !== 8) { B.codeMsg[id] = { ok: false, message: 'The code has 8 characters.' }; MS.render(); return; }
-    busy(f.querySelector('button[type="submit"]'), 'Checking…');
+  ACT['ho-handover'] = async el => {
+    const id = el.dataset.id;
+    if (!B.fp.supported()) { U.toast(B.fp.why(), 'info'); return; }
+    const done = busy(el, 'Waiting for your fingerprint…');
+    delete B.hoMsg[id];
     try {
-      const r = await B.rpc('confirm_handover', { p_handover: id, p_code: code });
-      B.codeMsg[id] = r;
-      if (r.ok) { delete B.revealed[id]; U.toast(r.message, 'check'); }
-    } catch (e) { B.codeMsg[id] = { ok: false, message: B.msg(e) }; }
-    B.drop('ho:' + id); try { await B.refresh(); } catch (e) { /* noted */ } MS.render({ shell: true });
+      const list = await B.fp.factors();
+      if (list.length) await B.fp.check(list); else await B.fp.setUp();   // setting up counts as a fresh check
+    } catch (e) { B.hoMsg[id] = B.fp.msg(e); done(); B.drop('ho:' + id); MS.render(); return; }
+    el.textContent = 'Handing over…';
+    try { const r = await B.rpc('hand_over', { p_handover: id }); U.toast(r.message, 'check'); }
+    catch (e) { B.hoMsg[id] = B.msg(e); }
+    B.drop('ho:' + id); B.drop('factors');
+    try { await B.refresh(); } catch (e) { /* noted by backend */ }
+    MS.render({ shell: true });
   };
-  ACT['ho-approve'] = el => { const id = el.dataset.id; busy(el, 'Approving…'); B.drop('ho:' + id); run(() => B.rpc('decide_handover', { p_handover: id, p_approve: true, p_reason: null }), r => r === 'awaiting_codes' ? 'Approved. That was the last approval, so both codes are issued now.' : 'Approved. Your approval is recorded.'); };
+  ACT['ho-approve'] = el => { const id = el.dataset.id; busy(el, 'Approving…'); B.drop('ho:' + id); run(() => B.rpc('decide_handover', { p_handover: id, p_approve: true, p_reason: null }), r => r === 'ready' ? 'Approved. That was the last approval, so the outgoing member can hand over now.' : 'Approved. Your approval is recorded.'); };
   ACT['ho-object'] = el => reasonForm('Object to this handover', 'Say what is wrong. Your reason goes to MySociety and the committee.', 'Object', 'ho-object', el.dataset.id);
   FORM['ho-object'] = f => {
     const id = f.dataset.id, r = f.elements.reason.value.trim();
@@ -261,12 +262,13 @@ window.MS = window.MS || {};
         return page(U.head('Start a handover', 'Election held on ' + esc(U.date(e.held_on)) + '.', '', U.back('handovers')) +
           '<section class="panel"><ul class="rows">' + mineNow.map(x => '<li class="row" style="cursor:default"><div class="row-main"><b>' + esc(x.label) + '</b><small>' + (x.holds ? 'You already hold this post' : x.handover ? 'Handover ' + esc((H_STATE[x.handover.status] || [x.handover.status])[0].toLowerCase()) : 'Not started') + '</small></div><div class="row-end">' +
             (x.handover ? '<a class="btn btn-ghost btn-sm" href="#handover-' + x.handover.id + '">Open</a>' : x.holds ? '' : '<button class="btn btn-primary btn-sm" data-act="ho-start" data-e="' + x.e.id + '" data-p="' + esc(x.post) + '">Start handover</button>') + '</div></li>').join('') + '</ul></section>' +
-          '<p class="faint" style="margin-top:16px">Starting asks every other committee member to approve within 7 days. Then you and the person handing over each get a one-time code.</p>' +
+          '<p class="faint" style="margin-top:16px">Starting asks every other committee member to approve within ' + approvalDays() + ' days. Then the person handing over presses Hand over and confirms with their fingerprint; the post moves at once.</p>' +
           electionResults(e));
       }
       return page(U.head('Record the election', 'Only someone newly elected can record it. The result document is kept in the society’s files.', '', U.back('handovers')) + electionForm());
     }
   };
+  const approvalDays = () => { const s = (B.data.settings || []).find(x => x.society_id === S.soc().id); return s ? s.approval_days : 7; };
   const electionResults = (e) => '<section class="panel pad" style="margin-top:20px"><h2 style="margin-bottom:10px">Result as recorded</h2><dl class="kv">' + (e.election_results || []).map(r => '<dt>' + esc(B.postName(r.post)) + '</dt><dd>' + esc((r.profiles && r.profiles.full_name) || '') + '</dd>').join('') + '</dl></section>';
   ACT['ho-start'] = el => { busy(el, 'Starting…'); run(() => B.rpc('start_handover', { p_election: el.dataset.e, p_post: el.dataset.p }), 'Started. The committee has been asked to approve.', id => { if (id) location.hash = 'handover-' + id; }); };
 
@@ -311,44 +313,65 @@ window.MS = window.MS || {};
   /* ======================================================================
      5. MYSOCIETY TEAM: handovers with MySociety, requests to ask and approve
      ====================================================================== */
-  const KIND = { new_code: 'Issue a new code', resolve_escalation: 'Resolve: the election is valid, issue codes', confirm_for_party: 'Confirm for a person who can’t enter their code', cancel_handover: 'Cancel the handover' };
+  // Every MySociety power is asked by one team member and approved by a different one (the database enforces it).
+  const KIND = { resolve_escalation: 'Resolve: the election is valid, the outgoing member can hand over', hand_over_for_outgoing: 'Hand over for the outgoing member', cancel_handover: 'Cancel the handover', change_settings: 'Change handover settings' };
+  const KIND_OK = { resolve_escalation: ['escalated'], hand_over_for_outgoing: ['ready'], cancel_handover: ['awaiting_approvals', 'ready', 'escalated'] };
+  const setLine = (p) => p ? 'Approvals within ' + p.approval_days + ' days; a new fingerprint waits ' + p.new_factor_wait_hours + ' hours' : '';
   R.team = {
-    title: () => 'Handovers and requests',
+    title: () => 'MySociety desk',
     render() {
-      if (!has('team')) return page(U.head('Handovers and requests') + U.note('Only the MySociety team uses this screen.', '', 'lock'));
+      if (!has('team')) return page(U.head('MySociety desk') + U.note('Only the MySociety team uses this screen.', '', 'lock'));
       const st = B.get('requests', async () => {
         const { data, error } = await B.client.from('staff_requests').select('*, person:profiles!staff_requests_profile_id_fkey(full_name), asker:profiles!staff_requests_requested_by_fkey(full_name), approver:profiles!staff_requests_approved_by_fkey(full_name)').order('created_at', { ascending: false }).limit(50);
         if (error) throw error; return data || [];
       });
-      const hs = S.handovers(), withUs = hs.filter(h => h.status === 'escalated'), open = hs.filter(h => ['awaiting_approvals', 'awaiting_codes', 'escalated'].includes(h.status));
+      const hs = S.handovers(), withUs = hs.filter(h => h.status === 'escalated'), open = hs.filter(h => ['awaiting_approvals', 'ready', 'escalated'].includes(h.status));
       const hRow = (h) => '<li><a class="row" href="#handover-' + h.id + '"><div class="row-main"><b>' + esc(h.label) + ': ' + esc(h.fromName) + ' to ' + esc(h.toName) + '</b><small>' + esc(h.escalation_reason || 'Started ' + U.date(h.created_at)) + '</small></div><div class="row-end">' + hChip(h.status) + '</div>' + I('chev', 'chev') + '</a></li>';
+      const soc = S.soc(), set = (B.data.settings || []).find(x => x.society_id === soc.id) || { approval_days: 7, new_factor_wait_hours: 24 };
       let reqs;
       if (st.state === 'loading') reqs = loading('Loading requests…');
       else if (st.state === 'error') reqs = failed(st.error, 'requests');
       else {
         const pending = st.data.filter(q => q.status === 'pending'), past = st.data.filter(q => q.status !== 'pending').slice(0, 8);
-        const hName = (id) => { const h = hs.find(x => x.id === id); return h ? h.label + ', ' + h.fromName + ' to ' + h.toName : 'Handover'; };
-        const pRow = (q) => '<li class="row" style="cursor:default;align-items:flex-start"><div class="row-main"><b>' + esc(KIND[q.kind] || q.kind) + (q.person ? ' for ' + esc(q.person.full_name) : '') + '</b><small>' + esc(hName(q.handover_id)) + '. Asked by ' + esc(q.asker ? q.asker.full_name : '') + ', ' + esc(U.dateTime(q.created_at)) + '</small><p style="margin-top:4px">“' + esc(q.reason) + '”</p>' +
+        const what = (q) => { if (!q.handover_id) return soc.id === q.society_id ? soc.name : 'Society ' + q.society_id; const h = hs.find(x => x.id === q.handover_id); return h ? h.label + ', ' + h.fromName + ' to ' + h.toName : 'Handover'; };
+        const title = (q) => esc(KIND[q.kind] || q.kind.replace(/_/g, ' ')) + (q.person ? ' (' + esc(q.person.full_name) + ')' : '');
+        const pRow = (q) => '<li class="row" style="cursor:default;align-items:flex-start"><div class="row-main"><b>' + title(q) + '</b><small>' + esc(what(q)) + '. Asked by ' + esc(q.asker ? q.asker.full_name : '') + ', ' + esc(U.dateTime(q.created_at)) + '</small>' +
+          (q.payload ? '<p style="margin-top:4px">' + esc(setLine(q.payload)) + '.</p>' : '') + '<p style="margin-top:4px">“' + esc(q.reason) + '”</p>' +
           (q.requested_by === me() ? '<p class="faint" style="margin-top:6px">A second team member must approve this.</p>' : '<div class="cluster" style="margin-top:10px"><button class="btn btn-primary btn-sm" data-act="sr-yes" data-id="' + q.id + '">Approve</button><button class="btn btn-ghost btn-sm" data-act="sr-no" data-id="' + q.id + '">Reject</button></div>') + '</div></li>';
-        const doneRow = (q) => '<li class="row" style="cursor:default"><div class="row-main"><b>' + esc(KIND[q.kind] || q.kind) + (q.person ? ' for ' + esc(q.person.full_name) : '') + '</b><small>' + (q.status === 'done' ? 'Done' : 'Rejected') + ' by ' + esc(q.approver ? q.approver.full_name : '') + ', ' + esc(q.decided_at ? U.dateTime(q.decided_at) : '') + '. Asked by ' + esc(q.asker ? q.asker.full_name : '') + '</small></div></li>';
+        const doneRow = (q) => '<li class="row" style="cursor:default"><div class="row-main"><b>' + title(q) + '</b><small>' + esc(what(q)) + '. ' + (q.status === 'done' ? 'Done' : 'Rejected') + ' by ' + esc(q.approver ? q.approver.full_name : '') + ', ' + esc(q.decided_at ? U.dateTime(q.decided_at) : '') + '. Asked by ' + esc(q.asker ? q.asker.full_name : '') + '</small></div></li>';
         reqs = '<section class="panel" style="margin-bottom:20px"><div class="panel-h"><h2>Waiting for a second person, ' + pending.length + '</h2></div>' + (pending.length ? '<ul class="rows">' + pending.map(pRow).join('') + '</ul>' : U.empty('check', 'Nothing waiting', 'Requests from a team member appear here for someone else to approve.')) + '</section>' +
           (past.length ? '<section class="panel"><div class="panel-h"><h2>Decided</h2></div><ul class="rows">' + past.map(doneRow).join('') + '</ul></section>' : '');
       }
-      const ask = open.length ? '<form data-form="sr-ask" class="panel pad stack" novalidate><h2>Ask for an action</h2><p class="faint">One team member asks; a different one approves. The whole committee is told.</p>' +
-        '<label class="field"><span>Handover and person</span><select class="select" name="who" required>' + open.map(h => ['from', 'to'].map(k => '<option value="' + h.id + '|' + h[k + '_profile'] + '">' + esc(h.label) + ': ' + esc(h[k + 'Name']) + (k === 'from' ? ' (outgoing)' : ' (incoming)') + '</option>').join('')).join('') + '</select></label>' +
-        '<label class="field"><span>Action</span><select class="select" name="kind">' + Object.keys(KIND).map(k => '<option value="' + k + '">' + esc(KIND[k]) + '</option>').join('') + '</select></label>' +
-        '<label class="field"><span>Reason</span><textarea class="textarea" name="reason" required maxlength="400" placeholder="For example: phone lost, confirmed by video call with the secretary present"></textarea></label><p class="err-msg" hidden>Write the reason; the committee sees it.</p><button class="btn btn-primary" type="submit">Ask a second team member</button></form>' : '';
-      return page(U.head('Handovers and requests', 'Handovers sent to MySociety, and requests that need a second team member.') +
-        '<section class="panel" style="margin-bottom:20px"><div class="panel-h"><h2>With MySociety, ' + withUs.length + '</h2></div>' + (withUs.length ? '<ul class="rows">' + withUs.map(hRow).join('') + '</ul>' : U.empty('check', 'None right now', 'An objection or 7 days without an answer sends a handover here.')) + '</section>' +
+      const choices = [];
+      open.forEach(h => Object.keys(KIND_OK).forEach(k => { if (KIND_OK[k].includes(h.status)) choices.push('<option value="' + h.id + '|' + k + '">' + esc(h.label) + ', ' + esc(h.fromName) + ' to ' + esc(h.toName) + ': ' + esc(KIND[k]) + '</option>'); }));
+      const ask = choices.length ? '<form data-form="sr-ask" class="panel pad stack" novalidate><h2>Act on a handover</h2><p class="faint">One team member asks; a different one approves. The committee is told, with your reason.</p>' +
+        '<label class="field"><span>Handover and action</span><select class="select" name="what" required>' + choices.join('') + '</select></label>' +
+        '<label class="field"><span>Reason</span><textarea class="textarea" name="reason" required maxlength="400" placeholder="For example: Murthy is abroad; confirmed by video call with the secretary present"></textarea></label><p class="err-msg" hidden>Write the reason in a sentence; the committee sees it.</p><button class="btn btn-primary" type="submit">Ask a second team member</button></form>' : '';
+      const settings = '<form data-form="sr-settings" class="panel pad stack" novalidate><h2>Handover settings for ' + esc(soc.name) + '</h2>' +
+        '<p class="faint">Now: ' + esc(setLine(set)) + '.' + (set.updated_at ? ' Changed ' + esc(U.dateTime(set.updated_at)) + '.' : '') + '</p>' +
+        '<label class="field"><span>Days the committee has to approve</span><input class="input num" type="number" name="days" min="1" max="30" step="1" required value="' + Number(set.approval_days) + '"><small>1 to 30. After this, the handover comes to the desk.</small></label>' +
+        '<label class="field"><span>Hours a new fingerprint waits before it can hand over a post</span><input class="input num" type="number" name="hours" min="0" max="168" step="1" required value="' + Number(set.new_factor_wait_hours) + '"><small>0 to 168. Stops someone who just added their own fingerprint to a stolen account.</small></label>' +
+        '<label class="field"><span>Reason</span><textarea class="textarea" name="reason" required maxlength="400" placeholder="For example: committee asked for 10 days because two members travel"></textarea></label><p class="err-msg" hidden></p><button class="btn btn-primary" type="submit">Ask a second team member</button></form>';
+      return page(U.head('MySociety desk', 'Handovers sent to MySociety, actions only MySociety can take, and requests that need a second team member.') +
+        '<section class="panel" style="margin-bottom:20px"><div class="panel-h"><h2>With MySociety, ' + withUs.length + '</h2></div>' + (withUs.length ? '<ul class="rows">' + withUs.map(hRow).join('') + '</ul>' : U.empty('check', 'None right now', 'An objection or ' + set.approval_days + ' days without an answer sends a handover here.')) + '</section>' +
         '<div class="home-grid" style="margin-top:0"><div class="stack">' + reqs + '</div><div class="stack">' + ask +
-        (open.length ? '<section class="panel"><div class="panel-h"><h2>All open handovers</h2></div><ul class="rows">' + open.map(hRow).join('') + '</ul></section>' : '') + '</div></div>');
+        (open.length ? '<section class="panel"><div class="panel-h"><h2>All open handovers</h2></div><ul class="rows">' + open.map(hRow).join('') + '</ul></section>' : '') + settings + '</div></div>');
     }
   };
   FORM['sr-ask'] = f => {
-    const [hid, pid] = f.elements.who.value.split('|'), kind = f.elements.kind.value, reason = f.elements.reason.value.trim();
-    if (reason.length < 8) { f.querySelector('.err-msg').hidden = false; f.elements.reason.focus(); return; }
+    const [hid, kind] = f.elements.what.value.split('|'), reason = f.elements.reason.value.trim();
+    if (reason.length < 10) { f.querySelector('.err-msg').hidden = false; f.elements.reason.focus(); return; }
     busy(f.querySelector('button[type="submit"]'), 'Sending…'); B.drop('requests'); B.drop('ho:' + hid);
-    run(() => B.rpc('staff_request', { p_kind: kind, p_handover: hid, p_profile: ['resolve_escalation', 'cancel_handover'].includes(kind) ? null : pid, p_reason: reason }), 'Asked. A second team member must approve it.');
+    run(() => B.rpc('staff_request', { p_kind: kind, p_reason: reason, p_handover: hid }), 'Asked. A second team member must approve it.');
+  };
+  FORM['sr-settings'] = f => {
+    const days = Number(f.elements.days.value), hours = Number(f.elements.hours.value), reason = f.elements.reason.value.trim(), err = f.querySelector('.err-msg');
+    const fail = (m, el) => { err.textContent = m; err.hidden = false; el.focus(); };
+    if (!Number.isInteger(days) || days < 1 || days > 30) return fail('Approval time must be 1 to 30 days.', f.elements.days);
+    if (!Number.isInteger(hours) || hours < 0 || hours > 168) return fail('The wait must be 0 to 168 hours.', f.elements.hours);
+    if (reason.length < 10) return fail('Write the reason in a sentence; the committee sees it.', f.elements.reason);
+    busy(f.querySelector('button[type="submit"]'), 'Sending…'); B.drop('requests');
+    run(() => B.rpc('staff_request', { p_kind: 'change_settings', p_reason: reason, p_society: S.soc().id, p_payload: { approval_days: days, new_factor_wait_hours: hours } }), 'Asked. A second team member must approve the change.');
   };
   ACT['sr-yes'] = el => { busy(el, 'Approving…'); B.drop('requests'); B.drop('ho:'); run(() => B.rpc('staff_decide', { p_request: el.dataset.id, p_approve: true, p_note: null }), 'Done. The committee has been told.'); };
   ACT['sr-no'] = el => reasonForm('Reject this request', 'The team member who asked sees your note.', 'Reject', 'sr-no', el.dataset.id);
@@ -419,12 +442,25 @@ window.MS = window.MS || {};
     try { await B.reloadMoney(); } catch (e) { /* noted */ }
     MS.render();
   };
+  // One payment, as a sheet (from a list) or as a page (from a notification: #payment-<id>)
+  const payDl = (p) => {
+    const line = S.bankLines().find(l => l.payment_id === p.id) || S.bankLines().find(l => p.utr && l.utr === p.utr);
+    return '<dl class="kv"><dt>Flat</dt><dd>' + esc(p.flat) + '</dd><dt>Amount</dt><dd class="num">' + U.inr(p.amount) + '</dd><dt>Status</dt><dd>' + esc({ started: 'Started, no UTR yet', awaiting_match: 'Waiting for the bank', matched: 'Matched to the bank', rejected: 'Not accepted' }[p.status] || p.status) + '</dd>' +
+      (p.utr ? '<dt>UTR</dt><dd class="num">' + esc(p.utr) + '</dd>' : '') + (p.utr_at ? '<dt>Paid on</dt><dd>' + esc(U.dateTime(p.utr_at)) + '</dd>' : '') + (p.receipt_no ? '<dt>Receipt</dt><dd class="num">' + esc(p.receipt_no) + '</dd>' : '') + (p.reject_reason ? '<dt>Reason</dt><dd>' + esc(p.reject_reason) + '</dd>' : '') +
+      (line ? '<dt>Bank line</dt><dd><button class="link-btn" data-act="bank-info" data-id="' + line.id + '">' + esc(U.date(line.value_date)) + ', ' + U.inr(line.amount) + '</button></dd>' : '') + '</dl>';
+  };
   ACT['pay-info'] = el => {
     const p = S.payments().find(x => x.id === el.dataset.id); if (!p) return;
-    const line = S.bankLines().find(l => l.payment_id === p.id) || S.bankLines().find(l => p.utr && l.utr === p.utr);
-    U.sheet('Payment ' + p.ref, '<dl class="kv"><dt>Flat</dt><dd>' + esc(p.flat) + '</dd><dt>Amount</dt><dd class="num">' + U.inr(p.amount) + '</dd><dt>Status</dt><dd>' + esc({ started: 'Started, no UTR yet', awaiting_match: 'Waiting for the bank', matched: 'Matched to the bank', rejected: 'Not accepted' }[p.status] || p.status) + '</dd>' +
-      (p.utr ? '<dt>UTR</dt><dd class="num">' + esc(p.utr) + '</dd>' : '') + (p.utr_at ? '<dt>Paid on</dt><dd>' + esc(U.dateTime(p.utr_at)) + '</dd>' : '') + (p.receipt_no ? '<dt>Receipt</dt><dd class="num">' + esc(p.receipt_no) + '</dd>' : '') + (p.reject_reason ? '<dt>Reason</dt><dd>' + esc(p.reject_reason) + '</dd>' : '') +
-      (line ? '<dt>Bank line</dt><dd><button class="link-btn" data-act="bank-info" data-id="' + line.id + '">' + esc(U.date(line.value_date)) + ', ' + U.inr(line.amount) + '</button></dd>' : '') + '</dl>');
+    U.sheet('Payment ' + p.ref, payDl(p));
+  };
+  R['payment-'] = {
+    title: () => 'Payment',
+    render(id) {
+      const back = U.back(finance() ? 'collections' : 'statement');
+      const p = S.payments().find(x => x.id === id);
+      if (!p) return page(U.head('Payment', '', '', back) + U.note('This payment isn’t one you can see, or it was removed when the demo was reset.', '', 'info'));
+      return page(U.head('Payment ' + p.ref, esc(p.flat) + ', ' + U.inr(p.amount), '', back) + '<section class="panel pad">' + payDl(p) + '</section>');
+    }
   };
   ACT['bank-info'] = el => {
     const l = S.bankLines().find(x => x.id === el.dataset.id); if (!l) return;
@@ -500,11 +536,54 @@ window.MS = window.MS || {};
   FORM['col-reject'] = f => { const r = f.elements.reason.value.trim(); if (r.length < 8) { f.querySelector('.err-msg').hidden = false; return; } U.closeSheet(); run(() => B.rpc('reject_payment', { p_payment: f.dataset.id, p_reason: r }), 'Rejected. The resident has been told why.'); };
 
   /* ======================================================================
+     7b. FINGERPRINT FOR HANDOVERS (on More, for everyone signed in)
+     ====================================================================== */
+  // The fingerprint, face or screen lock never leaves the device: the browser signs a challenge and the
+  // database checks, from the sign-in token, that it happened in the last 5 minutes before a post moves.
+  const baseMore = R.more;
+  if (baseMore) R.more = {
+    title: baseMore.title,
+    render() {
+      const html = baseMore.render(), cut = html.lastIndexOf('<button class="btn btn-ghost btn-block" data-act="signout">');
+      return cut < 0 ? html : html.slice(0, cut) + fpCard() + html.slice(cut);
+    }
+  };
+  B.fpMsg = '';
+  function fpCard() {
+    const head = '<section class="panel pad stack"><h2>Fingerprint for handovers</h2><p class="faint">Handing over a committee post is confirmed with your fingerprint, face or screen lock. It stays on your device; MySociety only checks that it matches.</p>';
+    if (!B.fp.supported()) return head + U.note(esc(B.fp.why()), '', 'info') + '</section>';
+    const st = B.get('factors', () => B.fp.factors());
+    if (st.state === 'loading') return head + '<p class="muted">Checking…</p></section>';
+    if (st.state === 'error') return head + failed(st.error, 'factors') + '</section>';
+    const list = st.data;
+    return head + (list.length ? '<ul class="rows fp-list">' + list.map(f => '<li class="row" style="cursor:default"><div class="row-ico">' + I('lock') + '</div><div class="row-main"><b>' + esc(f.friendly_name || 'Fingerprint') + '</b><small>Set up ' + esc(U.dateTime(f.created_at)) + '</small></div><div class="row-end"><button class="btn btn-ghost btn-sm" data-act="fp-remove" data-id="' + f.id + '">Remove</button></div></li>').join('') + '</ul>'
+        : '<p>None set up yet. You can do it now, or the first time you hand over a post.</p>') +
+      (B.fpMsg ? '<p class="err-msg" role="alert">' + esc(B.fpMsg) + '</p>' : '') +
+      '<div class="cluster"><button class="btn btn-ghost" data-act="fp-setup">' + I('lock') + (list.length ? 'Set up on this device too' : 'Set up on this device') + '</button></div>' +
+      '<p class="faint">Adding or removing one is written in the society log and you’re told, so nobody can add theirs quietly.</p></section>';
+  }
+  ACT['fp-setup'] = async el => {
+    const done = busy(el, 'Waiting for your fingerprint…'); B.fpMsg = '';
+    try { await B.fp.setUp(); U.toast('Set up. You can use it to hand over a post.', 'check'); }
+    catch (e) { B.fpMsg = B.fp.msg(e); done(); }
+    B.drop('factors'); B.drop('ho:'); try { await B.refresh(); } catch (e) { /* noted */ } MS.render({ shell: true });
+  };
+  // Removing one needs a fresh check first (the sign-in service asks for it), so a borrowed phone can't strip it.
+  ACT['fp-remove'] = async el => {
+    const done = busy(el, 'Confirm with your fingerprint…'); B.fpMsg = '';
+    try { await B.fp.check(await B.fp.factors()); await B.fp.remove(el.dataset.id); U.toast('Removed.', 'check'); }
+    catch (e) { B.fpMsg = B.fp.msg(e); done(); }
+    B.drop('factors'); B.drop('ho:'); try { await B.refresh(); } catch (e) { /* noted */ } MS.render({ shell: true });
+  };
+
+  /* ======================================================================
      8. LOG CHECK (Society page, every member)
      ====================================================================== */
   // How a MySociety request reads in the log: as an ask ("asked to …") and once done ("MySociety …")
-  const ASK = { new_code: 'issue a new code', resolve_escalation: 'resolve the objection and issue codes', confirm_for_party: 'confirm the handover', cancel_handover: 'cancel the handover' };
-  const DONE = { new_code: 'issued a new code', resolve_escalation: 'resolved the objection and issued codes', confirm_for_party: 'confirmed the handover', cancel_handover: 'cancelled the handover' };
+  // (new_code and confirm_for_party are from the earlier code-based handover; old log entries still use them)
+  const ASK = { new_code: 'issue a new code', resolve_escalation: 'resolve the objection so the handover can go ahead', confirm_for_party: 'confirm the handover', cancel_handover: 'cancel the handover', hand_over_for_outgoing: 'hand over for the outgoing member', change_settings: 'change the handover settings' };
+  const DONE = { new_code: 'issued a new code', resolve_escalation: 'resolved the objection, so the handover can go ahead', confirm_for_party: 'confirmed the handover', cancel_handover: 'cancelled the handover', hand_over_for_outgoing: 'handed over the post', change_settings: 'changed the handover settings' };
+  const setWords = (s) => s ? s.approval_days + ' days to approve, ' + s.new_factor_wait_hours + ' hours wait for a new fingerprint' : '';
   const say = (e) => {
     const d = e.details || {}, who = e.actor_name || 'MySociety';
     const inr = (n) => n != null ? U.inr(n) : '';
@@ -517,7 +596,11 @@ window.MS = window.MS || {};
       case 'handover.code_opened': return who + ' opened their handover code.';
       case 'handover.code_wrong': return who + ' entered a wrong code. ' + (d.tries_left == null ? '' : d.tries_left <= 0 ? 'The code is now locked.' : d.tries_left + (d.tries_left === 1 ? ' try left.' : ' tries left.'));
       case 'handover.confirmed': return who + ' confirmed the handover with their code.';
-      case 'handover.completed': return 'The ' + (d.post ? B.postName(d.post) + ' ' : '') + 'handover completed' + (d.to ? ': ' + d.to + ' now holds the post.' : '.');
+      case 'handover.ready': return 'Every approval is in. ' + (d.from ? d.from + ' can hand over now.' : 'The outgoing member can hand over now.');
+      case 'handover.completed': return (d.by === 'outgoing' ? (d.from || who) + ' handed over the ' + (d.post ? B.postName(d.post) + ' ' : '') + 'post' + (d.method ? ', confirmed by ' + d.method : '') : 'The ' + (d.post ? B.postName(d.post) + ' ' : '') + 'handover completed' + (d.by === 'mysociety' ? ' by two MySociety team members' : '')) + (d.to ? '. ' + d.to + ' now holds the post.' : '.');
+      case 'security.fingerprint_added': return who + ' set up a fingerprint or screen lock' + (d.device ? ' (' + d.device + ')' : '') + '.';
+      case 'security.fingerprint_removed': return who + ' removed a fingerprint or screen lock' + (d.device ? ' (' + d.device + ')' : '') + '.';
+      case 'mysociety.change_settings': return 'MySociety changed the handover settings' + (d.before ? ' from ' + setWords(d.before) : '') + (d.after ? ' to ' + setWords(d.after) : '') + '. Asked by ' + (d.asked_by || '?') + ', approved by ' + (d.approved_by || '?') + (d.reason ? ': “' + d.reason + '”' : '.');
       case 'handover.escalated': return 'The handover went to MySociety' + (d.reason ? ' (' + d.reason + ').' : '.');
       case 'mysociety.requested': return who + ' (MySociety) asked to ' + (ASK[d.kind] || String(d.kind || '').replace(/_/g, ' ')) + (d.for ? ' for ' + d.for : '') + (d.reason ? ': “' + d.reason + '”' : '.');
       case 'mysociety.rejected': return who + ' (MySociety) turned down a request to ' + (ASK[d.kind] || String(d.kind || '').replace(/_/g, ' ')) + (d.note ? ': “' + d.note + '”' : '.');

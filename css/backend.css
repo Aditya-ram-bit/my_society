@@ -23,9 +23,8 @@
 .ho-step.on h2 { color: var(--ink); }
 .ho-step .rows { margin-inline: calc(-1 * var(--s5)); }
 
-/* The one-time code: large, tabular, grouped 4-4 */
-.ho-code { font-family: var(--font-body); font-size: var(--fs-num); font-weight: 600; letter-spacing: .12em; font-variant-numeric: tabular-nums; text-align: center; padding: var(--s4); border: 1px dashed var(--rule-2); border-radius: var(--r-md); user-select: all; }
-.ho-code-in { font-size: var(--fs-lg); letter-spacing: .12em; font-variant-numeric: tabular-nums; text-transform: uppercase; max-width: 16ch; }
+/* Fingerprints on More: rows run edge to edge inside the padded panel */
+.fp-list { margin-inline: calc(-1 * var(--s5)); }
 
 /* UPI QR code on a laptop */
 .upi-qr { margin: 0; display: grid; justify-items: center; gap: var(--s2); }

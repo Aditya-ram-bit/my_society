@@ -103,23 +103,25 @@ window.MS = window.MS || {};
   B.signOut = async () => { try { await sb.auth.signOut(); } catch (e) { note('signOut', e); } B.ctx = null; B.user = null; MS.session.signedIn = false; B.cache = {}; };
 
   /* ---------- reading the society's records into MS.db ---------- */
-  B.data = { dues: [], payments: [], bank: [], ledger: [], handovers: [], notifs: [], flats: [], elections: [], approvals: [] };
+  B.data = { dues: [], payments: [], bank: [], ledger: [], handovers: [], notifs: [], flats: [], elections: [], approvals: [], settings: [] };
   B.me = () => (B.ctx && B.ctx.profile ? B.ctx.profile.id : null);
   B.loadedAt = null;
   B.load = async () => {
     const [socRow] = await read(sb.from('societies').select('*').eq('id', SOC), 'societies');
-    const [posts, bills, decs, months, ledger, handovers, notifs, myFlats, elections, approvals] = await Promise.all([
+    const [posts, bills, decs, months, ledger, handovers, notifs, myFlats, elections, approvals, settings] = await Promise.all([
       read(sb.from('committee_posts').select('post, profile_id, profiles(full_name)').eq('society_id', SOC).eq('active', true), 'committee_posts'),
       read(sb.from('bills').select('*').eq('society_id', SOC), 'bills'),
       read(sb.from('bill_decisions').select('*').eq('society_id', SOC).order('at'), 'bill_decisions'),
       read(sb.from('month_summaries').select('*').eq('society_id', SOC).order('period'), 'month_summaries'),
       read(sb.from('ledger_entries').select('*').eq('society_id', SOC).order('entry_date').order('created_at'), 'ledger_entries'),
-      read(sb.from('handovers').select('id, election_id, post, status, escalation_reason, created_at, deadline_at, codes_issued_at, completed_at, from_profile, to_profile, from:profiles!handovers_from_profile_fkey(full_name), to:profiles!handovers_to_profile_fkey(full_name)').eq('society_id', SOC).order('created_at', { ascending: false }), 'handovers'),
+      read(sb.from('handovers').select('id, election_id, post, status, escalation_reason, created_at, deadline_at, ready_at, completed_at, completed_by, confirmed_with, from_profile, to_profile, from:profiles!handovers_from_profile_fkey(full_name), to:profiles!handovers_to_profile_fkey(full_name)').eq('society_id', SOC).order('created_at', { ascending: false }), 'handovers'),
       read(sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30), 'notifications'),
       read(sb.from('flats').select('id, flat_no, wing, sqft').in('id', (B.ctx.flats || []).map(f => f.flat_id).concat(['00000000-0000-0000-0000-000000000000'])), 'flats'),
       read(sb.from('elections').select('id, held_on, doc_path, recorded_at, recorded_by, election_results(post, profile_id, profiles(full_name))').eq('society_id', SOC).order('held_on', { ascending: false }), 'elections'),
-      read(sb.from('handover_approvals').select('handover_id, approver_id, decision, decided_at'), 'handover_approvals')
+      read(sb.from('handover_approvals').select('handover_id, approver_id, decision, decided_at'), 'handover_approvals'),
+      read(sb.from('society_settings').select('*'), 'society_settings')
     ]);
+    B.data.settings = settings;
     hydrateSociety(socRow, posts);
     hydrateMoney(bills, decs, months);
     const nm = (x) => (x && x.full_name) || '';
@@ -199,8 +201,57 @@ window.MS = window.MS || {};
   };
 
   /* ---------- notifications, for the bell ---------- */
-  B.notes = () => (B.data.notifs || []).filter(n => !n.read_at).map(n => ({ icon: /handover|code/i.test(n.title) ? 'shield' : /pay|upi|bank/i.test(n.title) ? 'money' : 'bell', title: n.title, sub: n.body || U_date(n.created_at), href: n.link || MS.homeRoute(), id: n.id }));
+  // Every notification opens the page it is about: the database stores that page as `link`
+  const noteOf = (n) => ({ icon: /fingerprint/i.test(n.title) ? 'lock' : /handover|post|mysociety/i.test(n.title) ? 'shield' : /pay|upi|bank/i.test(n.title) ? 'money' : 'bell',
+    title: n.title, sub: n.body || U_date(n.created_at), href: n.link || MS.homeRoute(), id: n.id });
+  B.notes = () => (B.data.notifs || []).filter(n => !n.read_at).map(noteOf);
+  B.notesEarlier = () => (B.data.notifs || []).filter(n => n.read_at).slice(0, 10).map(noteOf);
   const U_date = (iso) => (MS.ui ? MS.ui.dateTime(iso) : iso);
+
+  /* ---------- handover period: the Handovers tab shows only while posts are changing hands ---------- */
+  const OPEN = ['awaiting_approvals', 'ready', 'escalated'];
+  B.phase = () => {
+    const hs = B.data.handovers || [];
+    if (hs.some(h => OPEN.includes(h.status))) return true;
+    // An election in the last 60 days whose result isn't fully handed over yet
+    const posts = (MS.db.societies[0] && MS.db.societies[0].posts) || [];
+    return (B.data.elections || []).some(e => (Date.now() - new Date(e.held_on)) / 864e5 <= 60 &&
+      (e.election_results || []).some(r => !posts.some(p => p.post === r.post && p.profile === r.profile_id) &&
+        !hs.some(h => h.election_id === e.id && h.post === r.post && h.status === 'completed')));
+  };
+
+  /* ---------- fingerprint confirmation (Supabase MFA WebAuthn) ---------- */
+  // The browser ties a fingerprint to this web address. It needs a secure page with a name (localhost or https), not a bare IP.
+  const FP_KEY = 'mysociety-fp:';
+  B.fp = {
+    supported: () => !!(window.PublicKeyCredential && window.isSecureContext) && !/^[\d.]+$|^\[/.test(location.hostname),
+    why: () => !window.isSecureContext ? 'Fingerprint confirmation needs the app’s secure address (https). This address isn’t secure.'
+      : /^[\d.]+$|^\[/.test(location.hostname) ? 'Fingerprint confirmation needs the app’s web address, not a number address like ' + location.hostname + '. Open it at localhost or its https address.'
+      : 'This browser can’t do fingerprint confirmation. Use Chrome, Safari or Edge on your phone or laptop.',
+    factors: async () => {
+      const { data, error } = await sb.auth.mfa.listFactors(); if (error) throw error;
+      return ((data && data.all) || []).filter(f => f.factor_type === 'webauthn' && f.status === 'verified');
+    },
+    // Set up on this device. Setting up is itself a fresh fingerprint check, so the next action can follow at once.
+    setUp: async () => {
+      const os = (navigator.userAgentData && navigator.userAgentData.platform) || (/android/i.test(navigator.userAgent) ? 'Android' : /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone' : /mac/i.test(navigator.userAgent) ? 'Mac' : /windows/i.test(navigator.userAgent) ? 'Windows' : 'this device');
+      const name = 'MySociety on ' + os + ', ' + new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+      const { data, error } = await sb.auth.mfa.webauthn.register({ friendlyName: name }); if (error) throw error;
+      const f = (await B.fp.factors()).find(x => x.friendly_name === name);
+      if (f) try { localStorage.setItem(FP_KEY + B.me(), f.id); } catch (e) { /* private window */ }
+      return data;
+    },
+    // Check with the fingerprint set up on this device (or the only one there is)
+    check: async (list) => {
+      let mine = null; try { mine = localStorage.getItem(FP_KEY + B.me()); } catch (e) { /* private window */ }
+      const f = list.find(x => x.id === mine) || list[list.length - 1];
+      const { data, error } = await sb.auth.mfa.webauthn.authenticate({ factorId: f.id }); if (error) throw error;
+      return data;
+    },
+    remove: async (id) => { const { error } = await sb.auth.mfa.unenroll({ factorId: id }); if (error) throw error; },
+    // A plain sentence for what went wrong in the browser's fingerprint step
+    msg: (e) => { const m = msg(e); return /not ?allowed|timed out|cancel|abort/i.test(m + (e && e.name)) ? 'The fingerprint check was cancelled or timed out. Nothing changed; try again.' : m; }
+  };
   B.markRead = async () => {
     const ids = (B.data.notifs || []).filter(n => !n.read_at).map(n => n.id); if (!ids.length) return;
     try { await B.rpc('mark_notifications_read', { p_ids: ids }); B.data.notifs.forEach(n => { if (ids.includes(n.id)) n.read_at = new Date().toISOString(); }); } catch (e) { /* noted */ }
