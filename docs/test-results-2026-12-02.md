@@ -101,3 +101,25 @@ Fixed from what this found:
 - **The first screen** could show the offline sign-in card when nobody was signed in. It now waits for every script to load.
 
 State now: settings for Veracious Vanivillas are 10 days and 0 hours, and Kavya's Secretary handover is open at 0 of 5. Rebuild the demo scenario puts the settings back to 7 days and 0 hours.
+
+## Check the person before handing over (later on 2 Dec 2026)
+
+Pressing Hand over now opens "Is this the right person?" first (migration 11). Tested through the app as K. Murthy at localhost:8765:
+- **Yes, hand over.** The pop-up showed Rohan Mehta: C-1102, owner since 1 Nov 2019, certificate 0518, mobile ending 0008, signed up, no post now, elected President, result recorded by Rohan on 2 Dec. Aditya pressed Yes and confirmed with Windows Hello. Rohan became President; the log is unbroken.
+- **No, change the person** (after rebuilding the demo):
+  - The owner list showed 7 owners, leaving out Murthy and Rohan. Searching "b-70" left only Kavya Menon.
+  - Picking Kavya loaded her details, with a note that she is also in the result as Secretary and that stays as it is.
+  - Pressing Change with no reason was stopped before Windows Hello, with "Say why, in a few words."
+  - With a reason, Aditya confirmed with Windows Hello. The handover went back to waiting for approvals: Murthy to Kavya Menon, 0 of 5, a fresh 7-day deadline.
+  - The recorded result for President now names Kavya.
+  - The 5 approvers, Rohan ("You are no longer the incoming President"), Kavya and the MySociety team (Priya, Arjun) were told, each with a link to the handover.
+  - The log reads "K. Murthy changed who gets the President post from Rohan Mehta to Kavya Menon, confirmed by fingerprint" with the reason. The chain is unbroken at 102 entries.
+
+In the database, as each person, inside transactions that were rolled back (12 checks, all passed):
+- **Refused:** an approver looking at the details, the incoming person looking up someone else, and a tenant as the new person.
+- **Also refused:** a change with no fresh fingerprint; changing to the same person or to Murthy himself; a reason that's too short; Sunita trying to make the change.
+- **Allowed:** Murthy's change, which corrected the result, restarted all 5 approvals and told everyone.
+
+Not tested: "Open the result document". The demo election has no file in storage, so it says "That document isn't in the society's files."
+
+State now: rebuilt. The President handover is Murthy to Rohan, 4 of 5 approvals, with Sunita still to approve.
