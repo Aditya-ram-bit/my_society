@@ -385,10 +385,16 @@ window.MS = window.MS || {};
       document.querySelector('#sheet-root .sheet').dataset.ho = id;
     }
   }
-  // The first time on this device: set it up, then confirm
+  // The first time on this device or web address: set it up, then confirm. A fingerprint saved on another device,
+  // or for an earlier address of the app, can't be used here, so a new one is set up (it is logged like any other).
+  const fpMark = () => 'ms-fp:' + location.hostname + ':' + me();
   const fpConfirm = async (el) => {
-    if (!(await B.fp.factors()).length) { await B.fp.setUp(); el.textContent = 'Now confirm it…'; }
+    if (!localStorage.getItem(fpMark()) || !(await B.fp.factors()).length) {
+      try { await B.fp.setUp(); el.textContent = 'Now confirm it…'; }
+      catch (e) { if (!/credential_exists|InvalidState|previously registered/i.test(((e && (e.code || e.name)) || '') + ' ' + B.msg(e))) throw e; }
+    }
     await B.fp.check();
+    localStorage.setItem(fpMark(), '1');
   };
   const hoAfter = async (id) => {
     delete HO[id]; B.drop('ho:' + id); B.drop('hp:' + id); B.drop('factors'); B.drop('plan');
@@ -874,7 +880,7 @@ window.MS = window.MS || {};
   }
   ACT['fp-setup'] = async el => {
     const done = busy(el, 'Waiting for your fingerprint…'); B.fpMsg = '';
-    try { await B.fp.setUp(); U.toast('Set up. You can use it to hand over a post.', 'check'); }
+    try { await B.fp.setUp(); localStorage.setItem(fpMark(), '1'); U.toast('Set up. You can use it to hand over a post.', 'check'); }
     catch (e) { B.fpMsg = B.fp.msg(e); done(); }
     B.drop('factors'); B.drop('ho:'); try { await B.refresh(); } catch (e) { /* noted */ } MS.render({ shell: true });
   };

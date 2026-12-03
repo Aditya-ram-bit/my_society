@@ -227,11 +227,12 @@ window.MS = window.MS || {};
   // the database's hand_over() accepts only that, from the last 5 minutes.
   const fpHosts = () => (MS.CONFIG && MS.CONFIG.passkeyHosts) || ['localhost'];
   const fpHost = () => fpHosts().some(h => location.hostname === h || location.hostname.endsWith('.' + h));
+  const fpWhere = () => fpHosts().map(h => h === 'localhost' ? 'localhost on the presenter’s laptop' : 'https://' + h).join(' or ');
   B.fp = {
     supported: () => !!(window.PublicKeyCredential && window.isSecureContext) && !/^[\d.]+$|^\[/.test(location.hostname) && fpHost(),
     why: () => !window.isSecureContext ? 'Fingerprint confirmation needs the app’s secure address (https). This address isn’t secure.'
-      : /^[\d.]+$|^\[/.test(location.hostname) ? 'Fingerprint confirmation needs the app’s web address, not a number address like ' + location.hostname + '. Open it at localhost or its https address.'
-      : !fpHost() ? 'In this demo, fingerprints work only at ' + fpHosts().join(' or ') + ' on the presenter’s laptop, not on a shared link. Do the hand-over step there, or two MySociety team members can hand over for you.'
+      : /^[\d.]+$|^\[/.test(location.hostname) ? 'Fingerprint confirmation needs the app’s web address, not a number address like ' + location.hostname + '. Open it at ' + fpWhere() + '.'
+      : !fpHost() ? 'In this demo, fingerprints work only at ' + fpWhere() + '. Open the app there for the hand-over step, or two MySociety team members can hand over for you.'
       : 'This browser can’t do fingerprint confirmation. Use Chrome, Safari or Edge on your phone or laptop.',
     factors: async () => { const { data, error } = await sb.auth.passkey.list(); if (error) throw error; return data || []; },
     setUp: async () => { const { data, error } = await sb.auth.registerPasskey(); if (error) throw error; return data; },
