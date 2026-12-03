@@ -599,8 +599,20 @@ window.MS = window.MS || {};
   FORM['sr-no'] = f => { const n = f.elements.reason.value.trim(); if (n.length < 8) { f.querySelector('.err-msg').hidden = false; return; } U.closeSheet(); B.drop('requests'); run(() => B.rpc('staff_decide', { p_request: f.dataset.id, p_approve: false, p_note: n }), 'Rejected, with your note.'); };
 
   /* ======================================================================
-     6. PAY MAINTENANCE BY UPI (from the flat statement)
+     6. PAY MAINTENANCE (from the flat statement): choose UPI or bank transfer first
      ====================================================================== */
+  // Both go straight to the society's own bank account. The resident enters the reference (UTR) from their
+  // UPI app or bank; the accountant matches it to the bank statement. MySociety never holds the money.
+  const METHOD = { upi: 'UPI', bank: 'Bank transfer', neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS' };
+  const REF = {
+    upi: ['UTR from your UPI app', 'In your UPI app, open the payment. It may be called UTR, UPI reference or transaction ID. 12 digits.', 12, 'numeric'],
+    neft: ['NEFT reference (UTR)', 'In your bank’s app, open the transfer. 16 letters and digits, starting with the bank’s 4-letter code.', 16, 'text'],
+    imps: ['IMPS reference', 'In your bank’s app, open the transfer. 12 digits; your bank may call it the reference number or RRN.', 12, 'numeric'],
+    rtgs: ['RTGS reference (UTR)', 'In your bank’s app, open the transfer. 22 letters and digits, starting with the bank’s 4-letter code.', 22, 'text']
+  };
+  const refOk = (m, v) => ({ upi: /^\d{12}$/, imps: /^\d{12}$/, neft: /^[A-Z]{4}[A-Z0-9]{12}$/, rtgs: /^[A-Z]{4}[A-Z0-9]{18}$/ })[m].test(v);
+  const digits = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => b % 10).join('');
+  const demoRef = (m) => m === 'neft' ? 'DEMON' + digits(11) : m === 'rtgs' ? 'DEMOR5' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + digits(8) : digits(12);
   const payOf = (dueId) => S.payments().filter(p => p.due_id === dueId).sort((a, b) => String(b.created_at).localeCompare(a.created_at));
   const dueState = (d) => { const ps = payOf(d.id); return ps.find(p => p.status === 'matched') || ps.find(p => p.status === 'awaiting_match') || ps.find(p => p.status === 'rejected') || ps[0] || null; };
   const baseStatement = R.statement;
@@ -613,61 +625,95 @@ window.MS = window.MS || {};
       const owing = dues.filter(d => { const p = dueState(d); return !p || !['matched', 'awaiting_match'].includes(p.status); }).reduce((a, d) => a + d.amount, 0);
       const row = (d) => {
         const p = dueState(d); let end, line;
-        if (p && p.status === 'matched') { end = '<span class="q-ok">Paid</span>'; line = 'Receipt ' + esc(p.receipt_no || '') + ', ' + esc(U.date(p.matched_at)) + '. <button class="link-btn" data-act="pay-info" data-id="' + p.id + '">See payment</button>'; }
-        else if (p && p.status === 'awaiting_match') { end = '<span class="muted">Waiting for the bank</span>'; line = 'Paid ' + esc(U.date(p.utr_at)) + ', UTR ' + esc(p.utr) + '. The accountant matches it to the bank statement.'; }
+        if (p && p.status === 'matched') { end = '<span class="q-ok">Paid</span>'; line = 'Receipt ' + esc(p.receipt_no || '') + ', ' + esc(U.date(p.matched_at)) + ', by ' + esc(METHOD[p.method] || p.method) + '. <button class="link-btn" data-act="pay-info" data-id="' + p.id + '">See payment</button>'; }
+        else if (p && p.status === 'awaiting_match') { end = '<span class="muted">Waiting for the bank</span>'; line = 'Paid ' + esc(U.date(p.utr_at)) + ' by ' + esc(METHOD[p.method] || p.method) + ', reference ' + esc(p.utr) + '. The accountant matches it to the bank statement.'; }
         else { end = f.kind === 'family' ? '' : '<button class="btn btn-primary btn-sm" data-act="pay-due" data-id="' + d.id + '">Pay ' + U.inr(d.amount) + '</button>'; line = (p && p.status === 'rejected' ? '<span style="color:var(--bad)">Last payment not accepted: ' + esc(p.reject_reason || '') + '.</span> ' : '') + 'Due ' + esc(U.date(d.due_on)) + '. ' + esc(d.ref); }
         return '<li class="row" style="cursor:default;align-items:flex-start"><div class="row-ico">' + I(p && p.status === 'matched' ? 'check' : 'bill') + '</div><div class="row-main"><b>' + esc(d.label) + ', ' + U.inr(d.amount) + '</b><small>' + line + '</small></div><div class="row-end">' + end + '</div></li>';
       };
       return page(U.head(t('nav.statement'), esc(t('home.flat', { f: f.flat })) + '. ' + esc(t('stmt.rate', { a: (f.sqft || 0).toLocaleString('en-IN'), r: soc.rate.toFixed(2) })), '', U.back('more')) +
         '<div class="panel pad" style="margin-bottom:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div style="flex:1"><span class="faint">' + esc(t('stmt.dues')) + '</span><p style="font-family:var(--font-display);font-size:var(--fs-num)" class="num">' + U.inr(owing) + '</p></div>' + (owing <= 0 ? '<span class="chip ok settled">' + esc(t('stmt.none')) + '</span>' : '') + '</div>' +
         '<section class="panel">' + (dues.length ? '<ul class="rows">' + dues.map(row).join('') + '</ul>' : U.empty('bill', 'No bills yet', 'Maintenance bills for your flat appear here when the society issues them.')) + '</section>' +
-        '<p class="faint" style="margin-top:16px">You pay the society’s own UPI ID. The money goes straight to the society’s bank account; MySociety never holds it.</p>');
+        '<p class="faint" style="margin-top:16px">Pay by UPI or bank transfer, straight into the society’s own bank account. MySociety never holds the money.</p>');
     }
   };
-  B.pay = {};   // dueId -> { start, status, err }
-  ACT['pay-due'] = async el => {
-    const d = S.dues().find(x => x.id === el.dataset.id); if (!d) return;
-    const done = busy(el, 'Opening…');
-    try { B.pay[d.id] = { start: await B.rpc('start_upi_payment', { p_due: d.id }) }; paySheet(d); }
-    catch (e) { U.toast(B.msg(e), 'info'); }
-    done();
+
+  // The pay sheet: 1. how to pay, 2. pay (QR or bank details), 3. enter the reference
+  B.pay = {};   // dueId -> { step, start, kind, status, err }
+  const copyBtn = (v, what) => '<button type="button" class="link-btn pay-copy" data-act="copy" data-v="' + esc(v) + '" aria-label="Copy ' + esc(what) + '">Copy</button>';
+  ACT.copy = el => { const v = el.dataset.v; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => U.toast('Copied.', 'check'), () => U.toast(v, 'info')); };
+  ACT['pay-due'] = el => { const id = el.dataset.id; B.pay[id] = { step: 'choose' }; paySheet(id); };
+  ACT['pay-method'] = async el => {
+    const id = el.dataset.id, m = el.dataset.m, st = B.pay[id] || (B.pay[id] = {});
+    const done = busy(el);
+    try { st.start = await B.rpc('start_payment', { p_due: id, p_method: m }); st.step = m; st.kind = m === 'upi' ? 'upi' : 'neft'; st.err = ''; }
+    catch (e) { done(); U.toast(B.msg(e), 'info'); return; }
+    paySheet(id);
   };
-  const upiLink = (s) => 'upi://pay?pa=' + encodeURIComponent(s.vpa || '') + '&pn=' + encodeURIComponent(s.payee || '') + '&am=' + encodeURIComponent(s.amount + '.00') + '&cu=INR&tn=' + encodeURIComponent(s.note || '') + '&tr=' + encodeURIComponent(s.ref || '');
+  ACT['pay-back'] = el => { const st = B.pay[el.dataset.id]; if (!st) return; st.step = 'choose'; st.err = ''; paySheet(el.dataset.id); };
+  ACT['pay-demo-ref'] = el => { const f = el.closest('form'); if (!f) return; const k = (f.querySelector('[name="pay-kind"]:checked') || {}).value || 'upi'; f.elements.ref.value = demoRef(k); f.elements.ref.focus(); };
+  const upiLink = (s) => 'upi://pay?pa=' + encodeURIComponent(s.upi.vpa || '') + '&pn=' + encodeURIComponent(s.upi.payee || '') + '&am=' + encodeURIComponent(s.amount + '.00') + '&cu=INR&tn=' + encodeURIComponent(s.note || '') + '&tr=' + encodeURIComponent(s.ref || '');
   const qrSvg = (text) => { if (!window.qrcode) return ''; const q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 5, margin: 2, scalable: true, alt: 'UPI QR code', title: 'Scan with any UPI app' }); };
-  function paySheet(d) {
-    const st = B.pay[d.id], s = st.start, phone = matchMedia('(pointer: coarse)').matches;
-    const demo = /@demo$/i.test(s.vpa || '');
-    let body = '<dl class="kv"><dt>Amount</dt><dd class="num"><b>' + U.inr(s.amount) + '</b></dd><dt>For</dt><dd>' + esc(s.note) + '</dd><dt>Pay to</dt><dd>' + esc(s.payee || '') + '<br><span class="num">' + esc(s.vpa || 'No UPI ID on record') + '</span></dd><dt>Reference</dt><dd class="num">' + esc(s.ref) + '</dd></dl>';
-    if (st.status === 'awaiting_match') body += U.note('Paid. Waiting for the bank match. You’ll get a receipt number once the accountant matches it to the bank statement.', 'ok', 'check');
-    else if (st.status === 'matched') body += U.note('Paid and matched to the bank. Your receipt is on the statement.', 'ok', 'check');
-    else {
-      if (!s.vpa) body += U.note('The society hasn’t added its UPI ID yet. Ask the treasurer.', 'warn', 'info');
-      else {
-        body += phone ? '<a class="btn btn-primary btn-block" href="' + esc(upiLink(s)) + '">Open UPI app</a>'
-          : '<figure class="upi-qr">' + qrSvg(upiLink(s)) + '<figcaption class="faint">Scan with any UPI app on your phone</figcaption></figure>';
-        if (demo) body += U.note('Demo UPI ID: it ends in @demo, which no UPI app accepts, so no money can move. To try the next step, type any 12 digits as the UTR.', '', 'info');
+  function paySheet(id) {
+    const d = S.dues().find(x => x.id === id), st = B.pay[id]; if (!d || !st) return;
+    const head = '<dl class="kv pay-sum"><dt>Amount</dt><dd class="num"><b>' + U.inr(d.amount) + '</b></dd><dt>For</dt><dd>' + esc(d.label) + '</dd></dl>';
+    let body;
+    if (st.status === 'awaiting_match' || st.status === 'matched') {
+      body = head + U.note(st.status === 'matched' ? 'Paid and matched to the bank. Your receipt is on the statement.' : 'Paid. The accountant matches it to the bank statement, then you get a receipt number here and a notification.', 'ok', 'check');
+    } else if (st.step === 'choose') {
+      const opt = (m, title, sub) => '<button class="row pay-opt" data-act="pay-method" data-id="' + id + '" data-m="' + m + '"><div class="row-ico">' + I('money') + '</div><div class="row-main"><b>' + title + '</b><small>' + sub + '</small></div>' + I('chev', 'chev') + '</button>';
+      body = head + '<p class="muted pay-ask">How do you want to pay?</p><div class="pay-opts">' +
+        opt('upi', 'UPI', 'Any UPI app. Scan a QR code, or open your UPI app on this phone.') +
+        opt('bank', 'Bank transfer', 'NEFT, IMPS or RTGS from your bank’s app or website.') + '</div>' +
+        '<p class="faint">Either way the money goes straight to the society’s bank account.</p>';
+    } else {
+      const s = st.start, upi = st.step === 'upi', phone = matchMedia('(pointer: coarse)').matches, k = REF[st.kind];
+      let pay;
+      if (upi) {
+        pay = (phone ? '<a class="btn btn-primary btn-block" href="' + esc(upiLink(s)) + '">Open UPI app</a>' : '<figure class="upi-qr">' + qrSvg(upiLink(s)) + '<figcaption class="faint">Scan with any UPI app on your phone</figcaption></figure>') +
+          '<dl class="kv"><dt>Pay to</dt><dd>' + esc(s.upi.payee || '') + '<br><span class="num">' + esc(s.upi.vpa) + '</span> ' + copyBtn(s.upi.vpa, 'UPI ID') + '</dd></dl>';
+      } else {
+        const b = s.bank, line = (k2, v, what, num) => '<dt>' + k2 + '</dt><dd' + (num ? ' class="num"' : '') + '>' + esc(v) + ' ' + copyBtn(v, what) + '</dd>';
+        pay = '<p class="muted">Add the society as a payee in your bank’s app, then send exactly ' + U.inr(s.amount) + '.</p><dl class="kv">' +
+          line('Account name', b.account_name, 'account name') + line('Account number', b.account_no, 'account number', true) + line('IFSC', b.ifsc, 'IFSC', true) +
+          '<dt>Bank</dt><dd>' + esc(b.bank_name) + (b.branch ? ', ' + esc(b.branch) : '') + '</dd>' + line('Remarks', s.ref, 'reference for the remarks', true) + '</dl>';
       }
-      body += '<form data-form="pay-utr" data-id="' + d.id + '" class="stack" novalidate><label class="field"><span>Enter the 12-digit UTR from your UPI app</span><input class="input num" name="utr" inputmode="numeric" autocomplete="off" maxlength="14" required aria-describedby="utr-help"><small id="utr-help">In your UPI app, open the payment’s details. It may be called UTR, UPI reference or transaction ID.</small></label>' +
-        (st.err ? '<p class="err-msg" role="alert">' + esc(st.err) + '</p>' : '') + '<button class="btn btn-primary btn-block" type="submit">I’ve paid</button></form>';
+      const demo = s.demo ? U.note(upi ? 'Demo UPI ID: it ends in @demo, which no UPI app accepts, so no money can move.' : 'Demo account: the IFSC starts with DEMO, which no bank accepts, so no money can move.', '', 'info') : '';
+      const kinds = upi ? '<input type="hidden" name="pay-kind" value="upi">' : '<fieldset class="pay-kinds"><legend>How did you send it?</legend>' + ['neft', 'imps', 'rtgs'].map(m => '<label><input type="radio" name="pay-kind" value="' + m + '"' + (st.kind === m ? ' checked' : '') + '> ' + METHOD[m] + '</label>').join('') + '</fieldset>';
+      body = head + pay + demo +
+        '<form data-form="pay-ref" data-id="' + id + '" class="stack" novalidate><h3 class="ho-sub">After you pay</h3>' + kinds +
+        '<label class="field"><span id="ref-label">' + esc(k[0]) + '</span><input class="input num" name="ref" inputmode="' + k[3] + '" autocapitalize="characters" autocomplete="off" maxlength="' + (k[2] + 4) + '" required aria-describedby="ref-help"><small id="ref-help">' + esc(k[1]) + (s.demo ? ' <button type="button" class="link-btn" data-act="pay-demo-ref">Fill a demo reference</button>' : '') + '</small></label>' +
+        (st.err ? '<p class="err-msg" role="alert">' + esc(st.err) + '</p>' : '') + '<button class="btn btn-primary btn-block" type="submit">I’ve paid</button>' +
+        '<button type="button" class="link-btn" data-act="pay-back" data-id="' + id + '">Pay another way</button></form>';
     }
-    U.sheet('Pay maintenance', '<div class="stack">' + body + '</div>');
+    U.sheet(st.step === 'upi' ? 'Pay by UPI' : st.step === 'bank' ? 'Pay by bank transfer' : 'Pay maintenance', '<div class="stack">' + body + '</div>');
   }
-  FORM['pay-utr'] = async f => {
-    const d = S.dues().find(x => x.id === f.dataset.id), st = B.pay[f.dataset.id];
-    const utr = f.elements.utr.value.replace(/\D/g, '');
-    if (utr.length !== 12) { st.err = 'The UTR has 12 digits.'; paySheet(d); return; }
+  // Switching NEFT / IMPS / RTGS changes what the reference looks like
+  document.addEventListener('change', e => {
+    const el = e.target; if (!el || el.name !== 'pay-kind') return;
+    const f = el.closest('form'), st = f && B.pay[f.dataset.id]; if (!st) return;
+    st.kind = el.value; const k = REF[el.value];
+    document.getElementById('ref-label').textContent = k[0];
+    const help = document.getElementById('ref-help'); help.firstChild.textContent = k[1] + ' ';
+    f.elements.ref.maxLength = k[2] + 4; f.elements.ref.inputMode = k[3];
+  });
+  FORM['pay-ref'] = async f => {
+    const id = f.dataset.id, st = B.pay[id]; if (!st || !st.start) return;
+    const kind = (f.querySelector('[name="pay-kind"]:checked') || f.querySelector('[name="pay-kind"]')).value;
+    const ref = f.elements.ref.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    st.kind = kind;
+    if (!refOk(kind, ref)) { st.err = 'That doesn’t look like ' + (kind === 'upi' ? 'a UPI UTR' : 'an ' + METHOD[kind] + ' reference') + ': ' + REF[kind][1].split('. ').slice(-1)[0]; paySheet(id); return; }
     busy(f.querySelector('button[type="submit"]'), 'Recording…');
-    try { const r = await B.rpc('submit_utr', { p_payment: st.start.payment_id, p_utr: utr }); st.status = r.status; st.err = ''; }
+    try { const r = await B.rpc('submit_payment_ref', { p_payment: st.start.payment_id, p_method: kind, p_ref: ref }); st.status = r.status; st.err = ''; }
     catch (e) { st.err = B.msg(e); }
-    paySheet(d);
+    paySheet(id);
     try { await B.reloadMoney(); } catch (e) { /* noted */ }
     MS.render();
   };
   // One payment, as a sheet (from a list) or as a page (from a notification: #payment-<id>)
   const payDl = (p) => {
     const line = S.bankLines().find(l => l.payment_id === p.id) || S.bankLines().find(l => p.utr && l.utr === p.utr);
-    return '<dl class="kv"><dt>Flat</dt><dd>' + esc(p.flat) + '</dd><dt>Amount</dt><dd class="num">' + U.inr(p.amount) + '</dd><dt>Status</dt><dd>' + esc({ started: 'Started, no UTR yet', awaiting_match: 'Waiting for the bank', matched: 'Matched to the bank', rejected: 'Not accepted' }[p.status] || p.status) + '</dd>' +
-      (p.utr ? '<dt>UTR</dt><dd class="num">' + esc(p.utr) + '</dd>' : '') + (p.utr_at ? '<dt>Paid on</dt><dd>' + esc(U.dateTime(p.utr_at)) + '</dd>' : '') + (p.receipt_no ? '<dt>Receipt</dt><dd class="num">' + esc(p.receipt_no) + '</dd>' : '') + (p.reject_reason ? '<dt>Reason</dt><dd>' + esc(p.reject_reason) + '</dd>' : '') +
+    return '<dl class="kv"><dt>Flat</dt><dd>' + esc(p.flat) + '</dd><dt>Amount</dt><dd class="num">' + U.inr(p.amount) + '</dd><dt>Paid by</dt><dd>' + esc(METHOD[p.method] || p.method) + '</dd><dt>Status</dt><dd>' + esc({ started: 'Started, no reference yet', awaiting_match: 'Waiting for the bank', matched: 'Matched to the bank', rejected: 'Not accepted' }[p.status] || p.status) + '</dd>' +
+      (p.utr ? '<dt>Reference</dt><dd class="num">' + esc(p.utr) + '</dd>' : '') + (p.utr_at ? '<dt>Paid on</dt><dd>' + esc(U.dateTime(p.utr_at)) + '</dd>' : '') + (p.receipt_no ? '<dt>Receipt</dt><dd class="num">' + esc(p.receipt_no) + '</dd>' : '') + (p.reject_reason ? '<dt>Reason</dt><dd>' + esc(p.reject_reason) + '</dd>' : '') +
       (line ? '<dt>Bank line</dt><dd><button class="link-btn" data-act="bank-info" data-id="' + line.id + '">' + esc(U.date(line.value_date)) + ', ' + U.inr(line.amount) + '</button></dd>' : '') + '</dl>';
   };
   ACT['pay-info'] = el => {
@@ -686,7 +732,7 @@ window.MS = window.MS || {};
   ACT['bank-info'] = el => {
     const l = S.bankLines().find(x => x.id === el.dataset.id); if (!l) return;
     const p = l.payment_id && S.payments().find(x => x.id === l.payment_id);
-    U.sheet('Bank line', '<dl class="kv"><dt>Date</dt><dd>' + esc(U.date(l.value_date)) + '</dd><dt>Amount</dt><dd class="num">' + U.inr(l.amount) + '</dd>' + (l.utr ? '<dt>UTR</dt><dd class="num">' + esc(l.utr) + '</dd>' : '') + '<dt>Narration</dt><dd>' + esc(l.narration || '') + '</dd><dt>Imported</dt><dd>' + esc(U.dateTime(l.imported_at)) + '</dd><dt>Matched to</dt><dd>' + (p ? '<button class="link-btn" data-act="pay-info" data-id="' + p.id + '">Payment ' + esc(p.ref) + ', ' + esc(p.flat) + '</button>' : 'Nothing yet') + '</dd></dl>');
+    U.sheet('Bank line', '<dl class="kv"><dt>Date</dt><dd>' + esc(U.date(l.value_date)) + '</dd><dt>Amount</dt><dd class="num">' + U.inr(l.amount) + '</dd>' + (l.utr ? '<dt>Reference</dt><dd class="num">' + esc(l.utr) + '</dd>' : '') + '<dt>Narration</dt><dd>' + esc(l.narration || '') + '</dd><dt>Imported</dt><dd>' + esc(U.dateTime(l.imported_at)) + '</dd><dt>Matched to</dt><dd>' + (p ? '<button class="link-btn" data-act="pay-info" data-id="' + p.id + '">Payment ' + esc(p.ref) + ', ' + esc(p.flat) + '</button>' : 'Nothing yet') + '</dd></dl>');
   };
 
   /* ======================================================================
@@ -709,17 +755,17 @@ window.MS = window.MS || {};
       const row = (p) => {
         const line = lines.find(l => l.utr && l.utr === p.utr && !l.payment_id), differs = line && line.amount !== p.amount;
         return '<tr' + (differs ? ' class="q-flag"' : '') + '><td data-label="Flat"><b>' + esc(p.flat) + '</b></td><td data-label="Amount" class="num r"><button class="src" data-act="pay-info" data-id="' + p.id + '">' + U.inr(p.amount) + '</button>' + (differs ? '<small class="q-bad">Bank shows <button class="link-btn" data-act="bank-info" data-id="' + line.id + '">' + U.inr(line.amount) + '</button></small>' : '') + '</td>' +
-          '<td data-label="UTR" class="num">' + esc(p.utr || '') + '</td><td data-label="Waiting" class="num r">' + daysSince(p.utr_at || p.created_at) + ' day' + (daysSince(p.utr_at || p.created_at) === 1 ? '' : 's') + '</td>' +
+          '<td data-label="Paid by">' + esc(METHOD[p.method] || p.method) + '</td><td data-label="Reference" class="num">' + esc(p.utr || '') + '</td><td data-label="Waiting" class="num r">' + daysSince(p.utr_at || p.created_at) + ' day' + (daysSince(p.utr_at || p.created_at) === 1 ? '' : 's') + '</td>' +
           '<td data-label="" class="q-dec"><div class="q-acts"><button class="btn btn-ghost btn-sm" data-act="col-reject" data-id="' + p.id + '">Reject</button><button class="btn btn-primary btn-sm" data-act="col-match" data-id="' + p.id + '">Match</button></div></td></tr>';
       };
       const free = lines.filter(l => !l.payment_id);
       return page('<div class="pg-head"><h1>Collections</h1><p class="lede">' + period + '. ' + src('matched', U.inr(sum(matched))) + ' matched, ' + src('waiting', U.inr(sum(waiting))) + ' waiting for the bank, ' + src('unpaid', unpaid.length.toLocaleString('en-IN')) + ' flat' + (unpaid.length === 1 ? '' : 's') + ' not yet paid.</p></div>' +
-        '<section class="panel pad stack" style="margin-bottom:20px"><h2>Import the bank statement</h2><p class="faint">A CSV from the society’s bank with date, amount, UTR and narration. Lines already imported are skipped. Payments whose UTR and amount match are matched straight away.</p>' +
+        '<section class="panel pad stack" style="margin-bottom:20px"><h2>Import the bank statement</h2><p class="faint">A CSV from the society’s bank: date, amount, reference (UTR) and narration. Lines already imported are skipped. A payment whose reference and amount match a line is matched at once, whether paid by UPI, NEFT, IMPS or RTGS.</p>' +
         '<div class="cluster"><label class="btn btn-primary">' + I('upload') + 'Choose a CSV file<input type="file" accept=".csv,text/csv" data-col-csv hidden></label><button class="btn btn-ghost" data-act="col-demo">Use the demo statement</button></div>' +
         (r ? U.note(esc(r.imported + ' line' + (r.imported === 1 ? '' : 's') + ' imported' + (r.skipped ? ', ' + r.skipped + ' already there' : '') + '. ' + r.matched + ' payment' + (r.matched === 1 ? '' : 's') + ' matched.' + (r.amount_differs ? ' ' + r.amount_differs + ' payment' + (r.amount_differs === 1 ? '’s amount differs' : 's’ amounts differ') + ' from the bank: check below.' : '')), r.amount_differs ? 'warn' : 'ok', 'check') : '') + '</section>' +
         '<section class="panel q-panel" style="margin-bottom:20px"><div class="panel-h"><h2>Waiting for the bank, ' + waiting.length + '</h2></div>' +
-        (waiting.length ? '<table class="q-table"><thead><tr><th>Flat</th><th class="r">Amount</th><th>UTR</th><th class="r">Waiting</th><th></th></tr></thead><tbody>' + waiting.map(row).join('') + '</tbody></table>' : U.empty('check', 'Nothing waiting', 'Payments appear here when a resident enters their UTR.')) + '</section>' +
-        (free.length ? '<section class="panel"><div class="panel-h"><h2>Bank lines not matched to a payment, ' + free.length + '</h2></div><ul class="rows">' + free.map(l => '<li><button class="row" data-act="bank-info" data-id="' + l.id + '"><div class="row-main"><b>' + esc(l.narration || 'Bank credit') + '</b><small>' + esc(U.date(l.value_date)) + (l.utr ? '. UTR ' + esc(l.utr) : '') + '</small></div><div class="row-end num">' + U.inr(l.amount) + '</div></button></li>').join('') + '</ul></section>' : ''));
+        (waiting.length ? '<table class="q-table"><thead><tr><th>Flat</th><th class="r">Amount</th><th>Paid by</th><th>Reference</th><th class="r">Waiting</th><th></th></tr></thead><tbody>' + waiting.map(row).join('') + '</tbody></table>' : U.empty('check', 'Nothing waiting', 'Payments appear here when a resident enters the reference from their UPI app or bank.')) + '</section>' +
+        (free.length ? '<section class="panel"><div class="panel-h"><h2>Bank lines not matched to a payment, ' + free.length + '</h2></div><ul class="rows">' + free.map(l => '<li><button class="row" data-act="bank-info" data-id="' + l.id + '"><div class="row-main"><b>' + esc(l.narration || 'Bank credit') + '</b><small>' + esc(U.date(l.value_date)) + (l.utr ? '. Reference ' + esc(l.utr) : '') + '</small></div><div class="row-end num">' + U.inr(l.amount) + '</div></button></li>').join('') + '</ul></section>' : ''));
     }
   };
   ACT['col-list'] = el => {
@@ -731,10 +777,10 @@ window.MS = window.MS || {};
       U.sheet('Not yet paid, ' + list.length, '<p class="faint" style="margin-bottom:10px">' + U.inr(list.reduce((a, d) => a + d.amount, 0)) + ' in all.</p><ul class="rows" style="margin:0 -24px">' + list.map(d => '<li class="row" style="cursor:default"><div class="row-main"><b>' + esc(d.flat) + '</b><small>' + esc(d.ref) + '</small></div><div class="row-end num">' + U.inr(d.amount) + '</div></li>').join('') + '</ul>');
       return;
     }
-    U.sheet(k === 'waiting' ? 'Waiting for the bank' : 'Matched', '<ul class="rows" style="margin:0 -24px">' + pays.map(p => '<li><button class="row" data-act="pay-info" data-id="' + p.id + '"><div class="row-main"><b>' + esc(p.flat) + '</b><small>' + (p.receipt_no ? 'Receipt ' + esc(p.receipt_no) : 'UTR ' + esc(p.utr || '')) + '</small></div><div class="row-end num">' + U.inr(p.amount) + '</div></button></li>').join('') + '</ul>');
+    U.sheet(k === 'waiting' ? 'Waiting for the bank' : 'Matched', '<ul class="rows" style="margin:0 -24px">' + pays.map(p => '<li><button class="row" data-act="pay-info" data-id="' + p.id + '"><div class="row-main"><b>' + esc(p.flat) + '</b><small>' + esc(METHOD[p.method] || p.method) + '. ' + (p.receipt_no ? 'Receipt ' + esc(p.receipt_no) : 'Reference ' + esc(p.utr || '')) + '</small></div><div class="row-end num">' + U.inr(p.amount) + '</div></button></li>').join('') + '</ul>');
   };
   // Bank CSV: date, amount, utr, narration (headers in any order)
-  function importCsv(text) {
+  function importCsv(text, demoExtra) {
     const rows = U.parseCsv(text); if (rows.length < 2) { U.toast('That file has no rows.', 'info'); return; }
     const head = rows[0].map(h => h.trim().toLowerCase());
     const col = (re) => head.findIndex(h => re.test(h));
@@ -742,15 +788,25 @@ window.MS = window.MS || {};
     if (ci.date < 0 || ci.amount < 0) { U.toast('The file needs a date and an amount column.', 'info'); return; }
     const lines = rows.slice(1).map(r => ({ date: (r[ci.date] || '').trim(), amount: +String(r[ci.amount] || '').replace(/[^\d.]/g, ''), utr: ci.utr >= 0 ? (r[ci.utr] || '').trim() : '', narration: ci.narration >= 0 ? (r[ci.narration] || '').trim() : '' })).filter(l => l.date && l.amount > 0);
     const total = lines.reduce((a, l) => a + l.amount, 0);
-    U.sheet('Import the bank statement', '<div class="stack"><p>' + lines.length + ' credit line' + (lines.length === 1 ? '' : 's') + ', ' + U.inr(total) + ' in all, ' + lines.filter(l => l.utr).length + ' with a UTR.</p><table class="q-table"><tbody>' + lines.map(l => '<tr><td>' + esc(U.date(l.date, { day: 'numeric', month: 'short' })) + '</td><td>' + esc(l.narration) + '</td><td class="num r">' + U.inr(l.amount) + '</td></tr>').join('') + '</tbody></table><button class="btn btn-primary btn-block" data-act="col-import">Import ' + lines.length + ' line' + (lines.length === 1 ? '' : 's') + '</button></div>');
+    U.sheet('Import the bank statement', '<div class="stack"><p>' + lines.length + ' credit line' + (lines.length === 1 ? '' : 's') + ', ' + U.inr(total) + ' in all, ' + lines.filter(l => l.utr).length + ' with a reference.' + (demoExtra ? ' Demo: includes ' + demoExtra + ' credit' + (demoExtra === 1 ? '' : 's') + ' for payments entered in this demo, as the bank would show ' + (demoExtra === 1 ? 'it' : 'them') + '.' : '') + '</p><table class="q-table"><tbody>' + lines.map(l => '<tr><td>' + esc(U.date(l.date, { day: 'numeric', month: 'short' })) + '</td><td>' + esc(l.narration) + '</td><td class="num r">' + U.inr(l.amount) + '</td></tr>').join('') + '</tbody></table><button class="btn btn-primary btn-block" data-act="col-import">Import ' + lines.length + ' line' + (lines.length === 1 ? '' : 's') + '</button></div>');
     B.pendingImport = lines;
   }
   document.addEventListener('change', e => { const el = e.target; if (el.dataset && el.dataset.colCsv != null && el.files && el.files[0]) { el.files[0].text().then(importCsv); el.value = ''; } });
-  ACT['col-demo'] = el => { const done = busy(el, 'Loading…'); fetch('demo/bank-statement-dec-2026.csv', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('The demo statement is missing.'); return r.text(); }).then(importCsv, e => U.toast(B.msg(e), 'info')).then(done); };
+  // Demo statement: last month's lines, plus a credit for each payment entered in this demo, as the bank would show it
+  const NARR = { upi: 'UPI/CR/', imps: 'IMPS/P2A/', neft: 'NEFT/', rtgs: 'RTGS/' };
+  ACT['col-demo'] = el => {
+    const done = busy(el, 'Loading…');
+    fetch('demo/bank-statement-dec-2026.csv', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('The demo statement is missing.'); return r.text(); }).then(text => {
+      const known = new Set(S.bankLines().map(l => l.utr).filter(Boolean)), today = new Date().toISOString().slice(0, 10);
+      const extra = S.payments().filter(p => p.status === 'awaiting_match' && p.utr && !known.has(p.utr) && text.indexOf(p.utr) < 0)
+        .map(p => [today, p.amount, p.utr, (NARR[p.method] || 'BANK/') + p.utr + '/FLAT ' + p.flat].join(','));
+      importCsv(text.trim() + (extra.length ? '\n' + extra.join('\n') : ''), extra.length);
+    }, e => U.toast(B.msg(e), 'info')).then(done);
+  };
   ACT['col-import'] = el => { busy(el, 'Importing…'); const lines = B.pendingImport || []; run(() => B.rpc('import_bank_lines', { p_society: S.soc().id, p_lines: lines }), null, r => { B.importResult = r; B.pendingImport = null; U.closeSheet(); }); };
   ACT['col-match'] = el => {
     const p = S.payments().find(x => x.id === el.dataset.id), free = S.bankLines().filter(l => !l.payment_id).sort((a, b) => (b.utr === p.utr) - (a.utr === p.utr) || Math.abs(a.amount - p.amount) - Math.abs(b.amount - p.amount));
-    U.sheet('Match ' + p.flat + ', ' + U.inr(p.amount), '<p class="muted" style="margin-bottom:12px">Pick the bank line for this payment. UTR ' + esc(p.utr) + '.</p>' + (free.length ? '<ul class="rows" style="margin:0 -24px">' + free.map(l => '<li><button class="row" data-act="col-match-go" data-p="' + p.id + '" data-l="' + l.id + '"><div class="row-main"><b>' + esc(l.narration || 'Bank credit') + '</b><small>' + esc(U.date(l.value_date)) + (l.utr ? '. UTR ' + esc(l.utr) + (l.utr === p.utr ? ', same UTR' : '') : '') + '</small></div><div class="row-end num"' + (l.amount !== p.amount ? ' style="color:var(--bad)"' : '') + '>' + U.inr(l.amount) + '</div></button></li>').join('') + '</ul>' : U.empty('file', 'No bank lines to match', 'Import the bank statement first.')));
+    U.sheet('Match ' + p.flat + ', ' + U.inr(p.amount), '<p class="muted" style="margin-bottom:12px">Pick the bank line for this payment: ' + esc(METHOD[p.method] || p.method) + ', reference ' + esc(p.utr) + '.</p>' + (free.length ? '<ul class="rows" style="margin:0 -24px">' + free.map(l => '<li><button class="row" data-act="col-match-go" data-p="' + p.id + '" data-l="' + l.id + '"><div class="row-main"><b>' + esc(l.narration || 'Bank credit') + '</b><small>' + esc(U.date(l.value_date)) + (l.utr ? '. Reference ' + esc(l.utr) + (l.utr === p.utr ? ', same reference' : '') : '') + '</small></div><div class="row-end num"' + (l.amount !== p.amount ? ' style="color:var(--bad)"' : '') + '>' + U.inr(l.amount) + '</div></button></li>').join('') + '</ul>' : U.empty('file', 'No bank lines to match', 'Import the bank statement first.')));
   };
   ACT['col-match-go'] = el => { U.closeSheet(); run(() => B.rpc('match_payment', { p_payment: el.dataset.p, p_line: el.dataset.l }), 'Matched. The receipt is issued and the books are updated.'); };
   ACT['col-reject'] = el => reasonForm('Reject this payment', 'The resident sees your reason, so say what they should do, for example pay the ₹50 difference.', 'Reject the payment', 'col-reject', el.dataset.id);
@@ -829,9 +885,9 @@ window.MS = window.MS || {};
       case 'mysociety.requested': return who + ' (MySociety) asked to ' + (ASK[d.kind] || String(d.kind || '').replace(/_/g, ' ')) + (d.for ? ' for ' + d.for : '') + (d.reason ? ': “' + d.reason + '”' : '.');
       case 'mysociety.rejected': return who + ' (MySociety) turned down a request to ' + (ASK[d.kind] || String(d.kind || '').replace(/_/g, ' ')) + (d.note ? ': “' + d.note + '”' : '.');
       case 'ledger.reversed': return who + ' reversed a ledger entry of ' + inr(d.amount) + (d.reason ? ': “' + d.reason + '”' : '.');
-      case 'payment.started': return who + ' started a UPI payment of ' + inr(d.amount) + '.';
-      case 'payment.utr_submitted': return who + ' entered the UTR for ' + (d.amount != null ? inr(d.amount) : 'a UPI payment') + (d.ref ? ' (' + d.ref + ')' : '') + '.';
-      case 'payment.matched': return 'A payment of ' + inr(d.amount) + ' was matched to the bank' + (d.receipt ? ', receipt ' + d.receipt : '') + '.';
+      case 'payment.started': return who + ' started paying ' + inr(d.amount) + ' by ' + (d.method === 'bank' ? 'bank transfer' : METHOD[d.method || 'upi'] || d.method) + '.';
+      case 'payment.utr_submitted': return who + ' entered the ' + (METHOD[d.method || 'upi'] || 'payment') + ' reference for ' + (d.amount != null ? inr(d.amount) : 'a payment') + '.';
+      case 'payment.matched': return 'A ' + (d.method ? METHOD[d.method] + ' ' : '') + 'payment of ' + inr(d.amount) + ' was matched to the bank' + (d.receipt ? ', receipt ' + d.receipt : '') + '.';
       case 'payment.rejected': return who + ' rejected a payment' + (d.reason ? ': “' + d.reason + '”' : '.');
       case 'bank.imported': return who + ' imported ' + (d.lines || 0) + ' bank lines; ' + (d.matched || 0) + ' payments matched.';
       case 'bill.approve': return who + ' approved ' + (d.vendor || 'a bill') + ', ' + inr(d.amount) + '.';

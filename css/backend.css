@@ -39,6 +39,16 @@
 /* Fingerprints on More: rows run edge to edge inside the padded panel */
 .fp-list { margin-inline: calc(-1 * var(--s5)); }
 
+/* Paying a bill: choose how, then pay, then the reference */
+.pay-sum { margin-bottom: var(--s2); }
+.pay-ask { margin-top: var(--s2); }
+.pay-opts { display: grid; gap: var(--s2); }
+.pay-opt { width: 100%; text-align: start; border: 1px solid var(--rule); border-radius: var(--r-md); }
+.pay-copy { margin-inline-start: var(--s2); }
+.pay-kinds { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s4); }
+.pay-kinds legend { font-size: var(--fs-sm); color: var(--ink-2); margin-bottom: var(--s2); }
+.pay-kinds label { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; }
+
 /* UPI QR code on a laptop */
 .upi-qr { margin: 0; display: grid; justify-items: center; gap: var(--s2); }
 .upi-qr svg { width: min(240px, 70vw); height: auto; background: #fff; padding: 6px; border-radius: var(--r-sm); }

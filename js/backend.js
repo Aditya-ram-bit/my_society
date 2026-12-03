@@ -184,7 +184,7 @@ window.MS = window.MS || {};
     (MS.db.me.flats || []).forEach(f => {
       const mine = B.data.dues.filter(d => d.flat_id === f.flatId), out = [];
       mine.forEach(d => out.push({ id: 'due:' + d.id, kind: 'invoice', date: day(d.issued_on), label: d.label, amount: d.amount, ref: d.ref, due: d.id }));
-      B.data.payments.filter(p => p.flat_id === f.flatId && p.status === 'matched').forEach(p => out.push({ id: 'pay:' + p.id, kind: 'receipt', date: day(p.matched_at || p.utr_at || p.created_at), label: 'UPI payment matched to the bank', amount: p.amount, ref: p.receipt_no || p.ref, pay: p.id }));
+      B.data.payments.filter(p => p.flat_id === f.flatId && p.status === 'matched').forEach(p => out.push({ id: 'pay:' + p.id, kind: 'receipt', date: day(p.matched_at || p.utr_at || p.created_at), label: ({ upi: 'UPI', neft: 'NEFT', imps: 'IMPS', rtgs: 'RTGS' }[p.method] || 'Bank') + ' payment matched to the bank', amount: p.amount, ref: p.receipt_no || p.ref, pay: p.id }));
       MS.db.statement[SOC + ':' + f.flat] = out.sort((a, b) => a.date.localeCompare(b.date));
     });
   }
