@@ -1,10 +1,14 @@
 # MySociety demo (web and mobile, one codebase)
 
-A clickable demo for the 2 January 2027 pitch. All data is fictional. It runs entirely in the browser; there is no backend.
+A clickable demo for the 2 January 2027 pitch. All data is fictional. Online it uses a Supabase backend (phone sign-in, committee handovers with votes, paying dues by UPI or bank transfer, the tamper-evident society log). Offline it runs entirely in the browser.
 
 ## Run it
-Open `index.html` from a local server (for example `python3 -m http.server`), or open the published artifact link.
-Demo state (holds, votes, uploads, new societies) is saved in the browser. Use **More, Reset demo data** before the pitch.
+- **On your laptop:** in this folder run `python -m http.server 8765`, then open http://localhost:8765. Fingerprint confirmation (handing over a committee post) works only at `localhost`.
+- **Sign in:** tap a number under Demo people, then enter the code `123456`. These are test numbers: no SMS is sent, and they stop working on 31 January 2027. Each phone or browser keeps its own sign-in.
+- **Share as a temporary website:** `powershell -ExecutionPolicy Bypass -File scripts\share.ps1` prints an https link that works on any phone or laptop while the window stays open. It needs cloudflared (`winget install --id Cloudflare.cloudflared --exact`); some Wi-Fi networks block it, and a phone hotspot works. It shares only the app's files, never `.env` or the docs.
+- **Offline:** "Use the offline demo" on the sign-in card, or add `?offline=1`. Offline state (holds, votes, uploads, new societies) is saved in the browser; use **More, Reset demo data** before the pitch.
+- **Online demo story** (step 0 election, handover votes, paying by UPI or bank transfer, the accountant's import): `docs/backend-v1.md`, section 5. Test results: `docs/test-results-2026-12-03.md`.
+- Never commit `.env` (database password and tokens). Only the publishable key belongs in `js/config.js`.
 
 ## Folder structure
 ```
@@ -40,7 +44,7 @@ mysociety/
 - To bake photos into the demo: put them in `img/` and set `photos: { cover: { src: 'img/cover.jpg', alt: '...' }, gallery: [...] }` in `seed.js`.
 - Photos uploaded in the app stay in that browser only. Upload them on the laptop you present from, or bake them in.
 
-## The demo story (Demo tour button)
+## The offline demo story (Demo tour button)
 1. Sign in with DigiLocker (mock; demo PAN `DEMOP1234D`, code `123456`).
 2. Treasurer's bill queue: pest control at double the usual amount, flagged with the reason.
 3. Bill detail: comparison and scanned bill, Hold with a reason. The decision is recorded.
@@ -49,8 +53,8 @@ mysociety/
 Extras: meeting console (grouped questions), owner approvals (claim vs register), register a new society, CSV member import.
 
 ## For the backend (Neer)
-Screens only read through `MS.sel.*` and write through `MS.act.*` in `store.js`. Replace those with API calls and the screens stay the same.
+Screens only read through `MS.sel.*` and write through `MS.act.*`: `js/store.js` offline, `js/backend.js` online (Supabase). The database spec is `docs/backend-v1.md`; every change is a migration in `supabase/migrations/`, noted in `docs/requests-for-cloud.md`.
 Money figures are worked out in code from the data, never written by the assistant. Typed text is escaped before display; notices also drop links and markup.
 
 ## Not in this demo
-Payments, binding votes, real OTP or DigiLocker, our own video, gate or facility features, file storage (uploaded files are not kept), WhatsApp messages.
+A payment gateway (residents pay the society's own UPI ID or bank account, and the accountant matches the reference), binding votes, real SMS or DigiLocker, our own video, gate or facility features, WhatsApp messages. Offline mode doesn't keep uploaded files.
