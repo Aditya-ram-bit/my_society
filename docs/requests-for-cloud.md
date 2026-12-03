@@ -2,7 +2,29 @@
 
 Claude Code (front end) writes here when it needs a database change. Newest first.
 
-**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 11 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 13 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+
+## From Claude Code, 3 Dec 2026: pay by UPI or bank transfer (migration 13)
+
+Aditya asked for the UPI QR to appear only after choosing UPI, and for net banking as a second way. He chose bank transfer with no gateway: show the society's account with copy buttons and match the NEFT, IMPS or RTGS reference like a UTR.
+- New table `society_bank_accounts` (one row per society). Row-level security on, no read rule, revoked from `anon` and `authenticated`: residents see it only through `start_payment` for their own due. The demo row uses IFSC `DEMO0000001`.
+- `payments.method` is now `upi`, `bank` (chosen, no reference yet), `neft`, `imps` or `rtgs`; `utr` is checked per method by `private.ref_ok` (UPI and IMPS 12 digits, NEFT 4 letters + 12, RTGS 4 letters + 18).
+- `start_payment(p_due, p_method)` and `submit_payment_ref(p_payment, p_method, p_ref)` are the new actions; `start_upi_payment` and `submit_utr` remain as UPI-only wrappers.
+- `import_bank_lines` keeps letters in references (capitals) and takes up to 5,000 lines. Ledger memos say "by NEFT" and so on.
+- `hand_over` now gives a clear message for a handover that wasn't approved.
+- Demo data: one payment of each kind (UPI matched, NEFT matched, UPI and IMPS waiting, UPI with a different amount in the bank). Meera's B-304 stays unpaid to pay live.
+
+## From Claude Code, 3 Dec 2026: committee votes in rounds, starting from step 0 (migration 12)
+
+Aditya changed the handover flow: the outgoing member records the election (step 0) and starts the handover; every other committee member votes; a rejection goes back to the outgoing member, not to MySociety.
+- `societies.demo` (true for Veracious Vanivillas). `handovers` gets status `rejected` and columns `round`, `last_round` (who approved, who rejected and why, who didn't vote) and `round_note`. At most one open handover per post.
+- `record_election`: any sitting committee member, date within 60 days, document under `soc/elections/`, no open handover. `handover_plan(p_society)` gives the page everything for step 0 and the start list.
+- `start_handover`: the outgoing holder, or the elected person if the holder has no account. `decide_handover`: a rejection needs a reason of 8+ characters. When every vote is in (or the deadline passes) the round closes: all approve gives `ready`; otherwise `rejected`, and the outgoing holder, the incoming person, the approvers and MySociety are told.
+- `restart_handover(p_handover, p_note)`: a new round with fresh votes and deadline. Changing the person also works on a rejected handover and starts a new round. MySociety's resolve and cancel accept `rejected` as well as `escalated`.
+- `demo_fill_votes(p_handover, p_reject)`: MySociety team only, demo society only. Enters the votes of approvers who haven't signed up (Anita, Hegde, Vivek), logged as demo votes with who entered them.
+- `demo_reset` now starts with no election recorded.
+
+Tested on 3 Dec 2026 inside rolled-back transactions, as each person (record, plan, start, refusals, votes, reject, demo fill, rejected, round 2, approve, ready, person, hand over, log unbroken), then live through the app as K. Murthy and Priya Nair up to the fingerprint. Details: `docs/test-results-2026-12-03.md`.
 
 ## From Claude Code, 2 Dec 2026: check the person before handing over (migration 11)
 

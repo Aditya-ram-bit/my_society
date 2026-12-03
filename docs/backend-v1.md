@@ -1,4 +1,4 @@
-# MySociety v1 backend: committee handover, UPI and the tamper-evident log
+# MySociety v1 backend: committee handover, paying dues and the tamper-evident log
 
 Written 1 Dec 2026 for the 2 Jan 2027 pitch. All data is fictional. Legal and tax points are not legal advice; confirm them with a professional.
 
@@ -6,16 +6,18 @@ Written 1 Dec 2026 for the 2 Jan 2027 pitch. All data is fictional. Legal and ta
 
 | Topic | Decision |
 |---|---|
-| Who starts a handover | The newly elected person for that post. |
-| Approval layer | Every other sitting committee member must approve (unanimous). The two people in the handover do not vote on it. |
+| Recording the election (step 0, added 3 Dec 2026) | A sitting committee member records the result in the app: the date (within the last 60 days), the signed result or minutes, and who was elected to each post. The form starts with the committee as it is now, so only the posts that change need picking. Everyone elected and the rest of the committee are told. From then on the Handovers tab shows for every member until every changed post is handed over. Before an election is recorded, committee members find it on the Society page, Committee handovers. |
+| Who starts a handover (changed 3 Dec 2026) | The outgoing holder of the post, on the same page right after the result is recorded (**Start handover**). If the outgoing holder isn't on the app, the newly elected person starts it. |
+| Approval layer | Every other sitting committee member must approve (unanimous). The two people in the handover do not vote on it. Starting sends each of them a notification ("Vote on the President handover"); they vote on their own Handovers page: **Approve**, or **Reject** with a reason (at least 8 characters). |
+| The result (added 3 Dec 2026) | When every vote is in, the outgoing holder gets **Handover: see the result**. If all approved, a pop-up lists every approval; **Continue** goes to the person check and the fingerprint. If anyone rejected, the pop-up shows each reason. |
 | Hand over (changed 2 Dec 2026, replaces the one-time codes) | Once every approval is in, the outgoing holder sees **Hand over** and presses it once, confirming with their fingerprint, face or screen lock. That single step moves the post: the outgoing holder's access for it ends and the incoming person's starts. The incoming person does nothing. |
 | Check the person (added 2 Dec 2026) | Pressing Hand over first opens **Is this the right person?** with what is on record about the incoming person: flat and since when, share certificate, mobile (last 4 digits only), whether they have signed up, any committee post they hold now, what the recorded result says, and who recorded it and when. **Yes, hand over** asks for the fingerprint and moves the post. **No, change the person** lets the outgoing holder pick the right owner, see their details the same way and say why, confirmed by fingerprint. That corrects the recorded result for the post, starts every approval again for the new person, and tells the committee, both people and MySociety. Nothing moves until the committee approves again, so the outgoing holder can't hand the post to someone of their own choosing. |
 | Fingerprint check | A Supabase passkey (Authentication, Passkeys). The database accepts Hand over only if the caller's signed sign-in token shows a passkey sign-in in the last 5 minutes, from the outgoing holder's own account. A newly added fingerprint can't hand over until the society's wait has passed. Adding or removing one is logged in the person's societies and the person is told. |
 | MySociety's powers | Resolve an escalation, hand over for an outgoing holder who can't, cancel a handover, and change a society's handover settings (days to approve, 1 to 30; wait after a new fingerprint, 0 to 168 hours). Every one needs one team member to ask and a different one to approve; the committee is told and it is logged. |
-| Objection or silence | An objection, or no answer within the society's approval days (default 7), sends the handover to MySociety, who check the election documents and either resolve or cancel it. |
+| Rejection or silence (changed 3 Dec 2026) | A rejection, or no vote within the society's approval days (default 7), closes the round as **Not approved** and sends it back to the outgoing holder. They fix what is wrong and start a new round (everyone votes again, with a note on what changed), or change the person. Nothing moves until a round is approved. MySociety is told and can resolve or cancel it (two people). |
 | Handovers tab | Shown only while posts are changing hands (an open handover, or an election in the last 60 days not yet fully handed over). |
 | Elections in the app | Dropped for now (2 Dec 2026): an online vote may not count legally. Elections stay offline; the result is recorded in the app. |
-| UPI | In version 1. Residents pay the society's own UPI ID; money never passes through MySociety. The app records the UTR and the accountant matches it to the bank statement. No payment gateway yet. |
+| Paying dues (changed 3 Dec 2026) | In version 1. Pressing Pay first asks how: **UPI** (QR code on a laptop, Open UPI app on a phone) or **Bank transfer** (account name, account number, IFSC and the reference for the remarks, each with a Copy button; sent by NEFT, IMPS or RTGS). Either way the money goes straight to the society's own bank account and never passes through MySociety. The resident enters the reference (UTR) and the accountant matches it to the bank statement. No payment gateway yet. |
 | What "transfer" means | No data moves. Documents belong to the society. The handover changes who holds the post, and the app's permissions follow the post. Bank signatories change at the bank. |
 
 ## 2. Architecture decision (ADR-001)
@@ -24,7 +26,7 @@ Written 1 Dec 2026 for the 2 Jan 2027 pitch. All data is fictional. Legal and ta
 
 **Context.** The demo stores everything in the browser. The pitch needs a real backend to show how sign-in, permissions, the committee handover and payments work, and why residents can trust the records. The team has 4½ weeks, front-end skills and no backend staff.
 
-**Decision.** Supabase (Postgres, phone sign-in, file storage) in the Mumbai region. The browser can **read** what the read rules allow and can **change** data only by calling named database actions (`record_election`, `decide_handover`, `submit_utr`, ...). Each action checks who is calling, writes the change and adds an entry to a hash-chained audit log in the same transaction.
+**Decision.** Supabase (Postgres, phone sign-in, file storage) in the Mumbai region. The browser can **read** what the read rules allow and can **change** data only by calling named database actions (`record_election`, `decide_handover`, `submit_payment_ref`, ...). Each action checks who is calling, writes the change and adds an entry to a hash-chained audit log in the same transaction.
 
 | | A: Supabase, actions only (chosen) | B: Supabase with table-level write rules | C: Blockchain ledger |
 |---|---|---|---|
@@ -63,15 +65,15 @@ On first sign-in the database matches the phone number to the member list and li
 
 | Phone | Person | Role in the demo |
 |---|---|---|
-| 919000000001 | Meera Kulkarni | Owner, B-304. Pays her January to March bill by UPI. |
-| 919000000002 | K. Murthy | Outgoing President |
-| 919000000003 | Anita D'Souza | Vice President (approved the handover) |
-| 919000000004 | R. Hegde | Outgoing Secretary |
-| 919000000005 | S. Narayan | Treasurer (approves bills) |
-| 919000000006 | Vivek Iyer | Joint Secretary. His UPI payment waits for the bank statement. |
-| 919000000007 | Sunita Pai | Committee member. The last approval the President handover needs. |
-| 919000000008 | Rohan Mehta | Newly elected President |
-| 919000000009 | Kavya Menon | Owner, B-702. Newly elected Secretary (can start her handover live) |
+| 919000000001 | Meera Kulkarni | Owner, B-304. Pays her January to March bill live, by UPI or bank transfer. |
+| 919000000002 | K. Murthy | Outgoing President, A-201. Records the election and starts the President handover. Paid his bill by NEFT. |
+| 919000000003 | Anita D'Souza | Vice President. Not signed up, so MySociety enters her demo vote. |
+| 919000000004 | R. Hegde | Outgoing Secretary. Not signed up. |
+| 919000000005 | S. Narayan | Treasurer (approves bills, votes on handovers) |
+| 919000000006 | Vivek Iyer | Joint Secretary, E-108. Not signed up. His UPI payment waits for the bank statement. |
+| 919000000007 | Sunita Pai | Committee member, D-101. Votes on handovers. Her UPI payment differs from what the bank shows. |
+| 919000000008 | Rohan Mehta | Elected President in the demo |
+| 919000000009 | Kavya Menon | Owner, B-702. Elected Secretary in the demo; starts that handover because Hegde isn't on the app. Her IMPS payment waits for the bank statement. |
 | 919000000010 | Lakshmi Rao | Accountant (imports the bank statement, matches payments) |
 | 919000000011 | Rahul Shetty | Tenant, A-1203 |
 | 919000000091 | Priya Nair | MySociety team |
@@ -79,16 +81,25 @@ On first sign-in the database matches the phone number to the member list and li
 
 Any other number signs in but lands in `access_requests` for the committee, as in the brief.
 
-## 5. The demo scenario (rebuilt by `demo_reset()`)
+## 5. The demo scenario (rebuilt by `demo_reset()`, changed 3 Dec 2026)
 
-- An election was held 3 days ago and recorded by Rohan Mehta.
-- **President handover**, K. Murthy to Rohan Mehta: started yesterday, 4 of 5 approvals in, Sunita Pai still to approve. Sign in as Sunita and approve; then sign in as Murthy and press Hand over (fingerprint).
-- **Secretary handover**, R. Hegde to Kavya Menon: not started. Sign in as Kavya to start it.
-- **UPI**, January to March 2027 bills issued for all 460 flats:
-  - A-605 (₹11,700) and D-903 (₹9,788): matched, with receipts.
-  - E-108 (₹6,750): waiting for the bank statement. Importing `demo/bank-statement-dec-2026.csv` matches it automatically.
-  - D-101 (₹8,550): the bank shows ₹8,500, so it does not match automatically. The accountant has to reject it or ask.
-  - B-304 (Meera, ₹11,700): unpaid. Pay it live.
+Veracious Vanivillas is the demo society (`societies.demo = true`). No election is recorded: the demo starts at step 0.
+
+**Handover, round by round**
+1. As K. Murthy (outgoing President): Society, Committee handovers, Record the election result. Pick a date, press "Use the sample result (demo)" (attaches `demo/election-result-demo.pdf`), set President to Rohan Mehta and Secretary to Kavya Menon, and record it. The Handovers tab now shows for everyone.
+2. On the same page, Murthy presses **Start handover** for President. The rest of the committee is notified.
+3. S. Narayan and Sunita Pai vote in the app. Anita D'Souza, R. Hegde and Vivek Iyer haven't signed up, so a MySociety team member opens the handover and enters their votes ("They approve" or "One of them rejects"). The log marks these as demo votes and who entered them; this works only in the demo society.
+4. To show a rejection: one rejects with a reason. Murthy sees "Your President handover was not approved", opens **Handover: see the result**, reads the reason and starts round 2 with a note on what he fixed.
+5. When every vote in a round approves, Murthy sees **All 5 approved**, presses Continue, checks the person (Rohan Mehta) and confirms with his fingerprint. Rohan becomes President.
+6. Secretary: R. Hegde isn't on the app, so Kavya Menon starts that handover herself.
+
+**Payments**, January to March 2027 bills issued for all 460 flats:
+- A-605 (₹11,700) and D-903 (₹9,788): paid by UPI, matched, with receipts.
+- A-201 (Murthy, ₹8,550): paid by NEFT, matched.
+- E-108 (₹6,750, UPI) and B-702 (Kavya, ₹9,788, IMPS): waiting for the bank. Importing the demo statement matches both.
+- D-101 (₹8,550, UPI): the bank shows ₹8,500, so it doesn't match automatically. The accountant has to reject it or ask.
+- B-304 (Meera, ₹11,700): unpaid. Pay it live: choose UPI or Bank transfer, then "Fill a demo reference" enters a reference in the right format. Then, as Lakshmi Rao, Collections, **Import the demo statement**: it adds a bank credit for each payment entered in the demo, so Meera's payment matches whichever way she paid.
+- No money can move: the demo UPI ID ends in `@demo`, and the demo bank account's IFSC is `DEMO0000001`. Both are refused by every real app and bank.
 
 The MySociety team can call `demo_reset()` before each rehearsal. The audit log is never reset; the reset itself is logged. The reset also links any sign-in whose phone number matches a demo person, so nobody gets stuck on "not on the member list".
 
@@ -98,7 +109,7 @@ Tested on 1 Dec 2026, as each person, inside a transaction that was rolled back:
 
 `societies`, `flats`, `profiles` (names), `profile_contacts` (phones, visible to self, the committee and MySociety only), `memberships`, `committee_posts`, `society_staff`, `platform_staff`, `access_requests`, `elections`, `election_results`, `handovers`, `handover_approvals`, `staff_requests`, `notifications`, `month_summaries`, `bills`, `bill_decisions`, `dues`, `payments`, `bank_lines`, `ledger_entries`, `audit_log`.
 
-Also `society_settings` (handover settings per society; members read their own society's, changed only through MySociety's two-person requests). `handover_codes` and `code_inbox` were removed on 2 Dec 2026 with the codes.
+Also `society_bank_accounts` (the account residents pay into by bank transfer; no read rule, given out only by `start_payment` to someone paying their own due) and `society_settings` (handover settings per society; members read their own society's, changed only through MySociety's two-person requests). `handover_codes` and `code_inbox` were removed on 2 Dec 2026 with the codes.
 
 Who reads what, briefly: members read their society's records, committee, bills, ledger, handovers and audit log. Residents see only their own flat's dues and payments. The committee and finance roles see all dues, payments and bank lines. Phone numbers are never visible to other residents.
 
@@ -109,18 +120,22 @@ Storage bucket `society-docs` (private), one folder per society (`vv/...`). Memb
 | Action | Who | Args | Returns |
 |---|---|---|---|
 | `my_context` | anyone signed in | none | `{profile, flats[], posts[], staff[], mysociety_team, access_request_pending}`; use it to pick the role and home screen |
-| `record_election` | a newly elected owner | `p_society, p_held_on, p_results [{post, profile_id}], p_doc_path` | election id |
-| `start_handover` | the person elected to that post | `p_election, p_post` | handover id |
-| `decide_handover` | each approver | `p_handover, p_approve, p_reason` (reason required to object) | `awaiting_approvals`, `ready` or `escalated` |
-| `handover_status` | members | `p_handover` | everything the handover screen needs, incl. `settings`, `ready_at`, `completed_by`, `confirmed_with` and `me` (`role`, `decision`, `can_hand_over`, and for the outgoing holder `fingerprint: {set_up, usable_from}`) |
+| `record_election` | a sitting committee member, while no handover is open | `p_society, p_held_on` (within 60 days), `p_results [{post, profile_id}]`, `p_doc_path` (under `soc/elections/`) | election id |
+| `handover_plan` | members | `p_society` | `{can_record, election {id, held_on, recorded_by, recorded_at, doc_path, recent}, posts [{post, label, elected, holder {id, name, on_app}, changes, handover {id, status, round}, can_start}]}` |
+| `start_handover` | the outgoing holder (or the elected person if the holder isn't on the app) | `p_election, p_post` | handover id; asks every other committee member to vote |
+| `decide_handover` | each approver | `p_handover, p_approve, p_reason` (8+ characters to reject) | `awaiting_approvals`, `ready` or `rejected` |
+| `restart_handover` | the outgoing holder (as for starting) | `p_handover, p_note` (what was fixed) | `{ok, round}`. Status `rejected` only; fresh votes and deadline |
+| `demo_fill_votes` | MySociety team, demo society only | `p_handover, p_reject` | votes entered for approvers who haven't signed up, logged as demo votes; with `p_reject` the first one rejects |
+| `handover_status` | members | `p_handover` | everything the handover screen needs, incl. `settings`, `round`, `round_note`, `last_round {round, closed_at, approved[], rejected [{name, reason}], missing[]}`, `demo`, `ready_at`, `completed_by`, `confirmed_with` and `me` (`role`, `decision`, `can_hand_over`, `can_restart`, `can_change`, and for the outgoing holder `fingerprint: {set_up, usable_from}`) |
 | `hand_over` | the outgoing holder | `p_handover` | `{ok, complete, message}`. Needs status `ready`, a passkey sign-in in the last 5 minutes (else "Confirm with your fingerprint, face or screen lock first.") and the society's wait after a new fingerprint |
 | `handover_person` | the outgoing holder, the incoming person, MySociety | `p_handover`, optional `p_profile` (outgoing holder only: an active owner they might pick instead) | `{id, name, current, phone_last4, signed_up, flats [{flat, wing, floor, kind, status, since, cert_no}], posts [{post, since}], elected [post labels in this election], election {held_on, recorded_by, recorded_at, doc_path}, candidates}`. `candidates` (owners to pick from, not the two people in the handover) comes only for the outgoing holder while the handover is waiting or ready |
-| `correct_handover_recipient` | the outgoing holder | `p_handover, p_profile, p_reason` (10 to 400 characters) | `{ok, status, message}`. Needs status `awaiting_approvals` or `ready`, an active owner who isn't either person already in the handover, and a passkey sign-in in the last 5 minutes. Corrects the election result for the post, restarts the approvals with a fresh deadline, logs `handover.recipient_corrected` and tells everyone |
+| `correct_handover_recipient` | the outgoing holder | `p_handover, p_profile, p_reason` (10 to 400 characters) | `{ok, status, message}`. Needs status `awaiting_approvals`, `ready` or `rejected`, an active owner who isn't either person already in the handover, and a passkey sign-in in the last 5 minutes. Corrects the election result for the post, restarts the approvals with a fresh deadline, logs `handover.recipient_corrected` and tells everyone |
 | `staff_request` | MySociety team | `p_kind` (`resolve_escalation`, `hand_over_for_outgoing`, `cancel_handover`, `change_settings`), `p_reason` (a sentence), `p_handover`, and for settings `p_society, p_payload {approval_days, new_factor_wait_hours}` | request id |
 | `staff_decide` | a **different** MySociety team member | `p_request, p_approve, p_note` | `done` or `rejected`; the committee is notified |
-| `start_upi_payment` | owner or tenant of the flat | `p_due` | `{payment_id, ref, amount, vpa, payee, note}` |
-| `submit_utr` | the payer | `p_payment, p_utr` (12 digits) | `{status}`: `awaiting_match` or `matched` |
-| `import_bank_lines` | treasurer or accountant | `p_society, p_lines [{date, amount, utr, narration}]` | `{imported, skipped, matched, amount_differs}` |
+| `start_payment` | owner or tenant of the flat | `p_due, p_method` (`upi` or `bank`) | `{payment_id, ref, amount, method, note, flat, demo, upi {vpa, payee} or null, bank {account_name, account_no, ifsc, bank_name, branch} or null}`. Reuses a started payment for the same due |
+| `submit_payment_ref` | the payer | `p_payment, p_method` (`upi`, `neft`, `imps`, `rtgs`; same family as chosen), `p_ref` | `{status}`: `awaiting_match` or `matched`. The finance team is told |
+| `start_upi_payment`, `submit_utr` | as above | `p_due` / `p_payment, p_utr` | kept for older screens: UPI only |
+| `import_bank_lines` | treasurer or accountant | `p_society, p_lines [{date, amount, utr, narration}]` (up to 5,000 lines; references keep letters) | `{imported, skipped, matched, amount_differs}` |
 | `match_payment` | treasurer or accountant | `p_payment, p_line` | `matched`; refuses if amounts differ |
 | `reject_payment` | treasurer or accountant | `p_payment, p_reason` | `rejected`; payer is notified |
 | `decide_bill` | treasurer | `p_bill, p_act` (`approve` / `hold`), `p_note` (required to hold) | new status; approval posts a ledger entry |
@@ -135,14 +150,18 @@ Errors come back as plain sentences meant for the screen (for example "Only the 
 ### Handover states
 
 ```
-awaiting_approvals --(all approve)--> ready --(outgoing holder: Hand over + fingerprint)--> completed
-        |                              ^   \--(MySociety, two people, hand over for them)--> completed
-        +--(objection or deadline)--> escalated --(MySociety, two people, resolve)--+
+election recorded --(outgoing holder: Start handover)--> awaiting_approvals (round 1)
+awaiting_approvals --(every vote in, all approve)--> ready --(outgoing holder: Hand over + fingerprint)--> completed
+        |                                             \--(MySociety, two people, hand over for them)--> completed
+        +--(any reject, or deadline)--> rejected --(outgoing holder: new round)--> awaiting_approvals (round + 1)
+                                           \--(MySociety, two people, resolve)--> ready
+awaiting_approvals, ready or rejected --(outgoing holder: change the person + fingerprint)--> awaiting_approvals (round + 1)
 MySociety (two people) can cancel from any open state --> cancelled
-awaiting_approvals or ready --(outgoing holder: change the person + fingerprint)--> awaiting_approvals, approvals start again
 ```
 
-### UPI link format (build it in the browser)
+`escalated` stays for handovers escalated before 3 Dec 2026; MySociety resolves or cancels it the same way.
+
+### Paying: UPI link and bank transfer
 
 ```
 upi://pay?pa={vpa}&pn={payee}&am={amount}.00&cu=INR&tn={note}&tr={ref}
@@ -150,9 +169,11 @@ upi://pay?pa={vpa}&pn={payee}&am={amount}.00&cu=INR&tn={note}&tr={ref}
 
 Encode each value with `encodeURIComponent`. Show it as a QR code on a laptop and as an "Open UPI app" link on a phone. The demo UPI IDs end in `@demo`, which no UPI app accepts, so no money can move by accident. For a live ₹1 rehearsal, the team can put a real society UPI ID in `societies.upi_vpa`.
 
+Bank transfer shows the society's account from `society_bank_accounts`, each value with a Copy button, and the payment reference for the remarks. The resident says how it went (NEFT, IMPS or RTGS) and enters the reference. Formats: UPI and IMPS 12 digits; NEFT 16 letters and digits starting with the bank's 4-letter code; RTGS 22, the same way. Spaces and dashes are dropped and letters made capitals before checking. The demo account (IFSC `DEMO0000001`) can't receive money.
+
 ### Payment states
 
-`started` (link shown) → `awaiting_match` (UTR entered) → `matched` (bank line found, receipt issued, ledger entry posted) or `rejected` (with a reason the resident sees).
+`started` (method chosen; `method` is `upi` or `bank`) → `awaiting_match` (reference entered; `method` becomes `upi`, `neft`, `imps` or `rtgs`) → `matched` (bank line found, receipt issued, ledger entry posted) or `rejected` (with a reason the resident sees).
 
 ## 8. Screens to build (visual direction and final approval: Aditya)
 
@@ -161,10 +182,10 @@ Use the existing tokens and components only. No new colours or fonts. Sentence c
 1. **Sign-in by phone.** Phone number, then a 6-digit code. Unknown number: "Your number isn't on the member list. We've asked the committee to add you."
 2. **Handover tracker** (`#handover-{id}`). The post, outgoing and incoming names, the deadline. Approvals as a list of names with "Approved, 20 Nov" or "Waiting". Then "Handed over by K. Murthy". Numbered steps (approvals, then hand over). States: waiting for approvals, ready to hand over, with MySociety (show the reason), complete (says who handed over and how), cancelled. Approvers see Approve and Object (Object asks for a reason). Every member can open it read-only: that is the transparency point.
 3. **Hand over** (on the tracker, outgoing holder only, once ready). "When you hand over, Rohan Mehta becomes President at once and your access as President ends. Your flat access stays. This can't be undone." One button, "Hand over to Rohan Mehta". It opens **Is this the right person?** with the incoming person's details (see section 1); "Yes, hand over to Rohan Mehta" then asks for the fingerprint. "No, change the person" shows the owners with a search, the picked person's details and a reason box; "Change to Kavya Menon" asks for the fingerprint and sends the handover back for approval. The first time it asks twice (set up, then confirm). A **Fingerprint for handovers** card on More lists, adds and removes fingerprints.
-4. **Start handover** (newly elected). If the election isn't recorded: date, upload the result document, pick the elected owner for each post. Then "Start handover" for your post.
+4. **Record the election and start** (step 0; changed 3 Dec 2026). A sitting committee member records the date, the result document and the elected owner for each post (prefilled with the committee as it is now, showing "Now: K. Murthy" under each). The same page then lists the posts that change; the outgoing holder of each presses "Start handover". Approvers see "Your vote is needed" on Handovers with Approve and Reject. The outgoing holder gets "Handover: see the result" when the round closes.
 5. **MySociety desk** (`#team`, always in the team's tabs). Handovers with MySociety, open handovers, requests waiting for a second person. Act on a handover (pick the handover and action, write the reason) and change the society's handover settings. Approving your own request shows "A second team member must approve this."
-6. **Pay maintenance** (sheet from the flat statement). Amount and period, the QR code (laptop) or Open UPI app (phone), then "Enter the 12-digit UTR from your UPI app". After that: "Paid. Waiting for the bank match", and later the receipt number.
-7. **Collections** (treasurer and accountant). Headline as a sentence, like the money card: "₹21,488 matched, ₹15,300 waiting for the bank, 456 flats not yet paid." Then Import bank statement (CSV), then a table of payments waiting (flat, amount, UTR, days waiting, Match or Reject). Every amount links to its payment or bank line. No chart for the demo: four numbers and a table say it better.
+6. **Pay maintenance** (sheet from the flat statement; changed 3 Dec 2026). Amount and period, then "How do you want to pay?": UPI or Bank transfer. UPI: the QR code (laptop) or Open UPI app (phone), and the UPI ID with Copy. Bank transfer: account name, number, IFSC, bank and the remarks reference, each with Copy. Then "After you pay": how it was sent (bank only), the reference, "I've paid", or "Pay another way". After that: "Paid. Waiting for the bank match", and later the receipt number and how it was paid.
+7. **Collections** (treasurer and accountant). Headline as a sentence, like the money card: "₹21,488 matched, ₹15,300 waiting for the bank, 456 flats not yet paid." Then Import bank statement (CSV), then a table of payments waiting (flat, amount, paid by, reference, days waiting, Match or Reject). In the demo, "Import the demo statement" also adds a bank credit for each payment entered in the demo. Every amount links to its payment or bank line. No chart for the demo: four numbers and a table say it better.
 8. **Log check** (Society page, all members). "Society log: 31 entries, unbroken. Latest fingerprint 4f2a...c91e." Button "Check again" calls `verify_audit_chain`. Below, the last 20 log entries in plain words.
 
 Every screen needs loading, empty and error states, keyboard focus and reduced motion, as in the rest of the demo.
