@@ -8,7 +8,7 @@
 
   The link works while this window stays open. Ctrl+C stops it; the next run gets a new link.
   Fingerprints (passkeys) work only at the address in Supabase, Authentication, Passkeys (js/config.js passkeyHosts).
-  Since 3 Dec 2026 that is this link's address, so update it with -Refresh; a new run gets a new address.
+  That is localhost now. To use fingerprints on this link, change both to its address (a new run gets a new one).
 
   Run:      powershell -ExecutionPolicy Bypass -File scripts\share.ps1
   Update:   powershell -ExecutionPolicy Bypass -File scripts\share.ps1 -Refresh

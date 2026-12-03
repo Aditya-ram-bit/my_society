@@ -3,7 +3,7 @@
 A clickable demo for the 2 January 2027 pitch. All data is fictional. Online it uses a Supabase backend (phone sign-in, committee handovers with votes, paying dues by UPI or bank transfer, the tamper-evident society log). Offline it runs entirely in the browser.
 
 ## Run it
-- **On your laptop:** in this folder run `python -m http.server 8765`, then open http://localhost:8765. Fingerprint confirmation (handing over a committee post) works only at the address set in Supabase, Authentication, Passkeys: now the shared link below, not `localhost`.
+- **On your laptop:** in this folder run `python -m http.server 8765 --bind 127.0.0.1`, then open http://localhost:8765. Fingerprint confirmation (handing over a committee post) works only at `localhost` (the address set in Supabase, Authentication, Passkeys). The bind stops other devices on the Wi-Fi reading the folder (it holds `.env`).
 - **Sign in:** tap a number under Demo people, then enter the code `123456`. These are test numbers: no SMS is sent, and they stop working on 31 January 2027. Each phone or browser keeps its own sign-in.
 - **Share as a temporary website:** `powershell -ExecutionPolicy Bypass -File scripts\share.ps1` prints an https link that works on any phone or laptop while the window stays open. It needs cloudflared (`winget install --id Cloudflare.cloudflared --exact`); some Wi-Fi networks block it, and a phone hotspot works. It shares only the app's files, never `.env` or the docs. After a new commit, add `-Refresh` to update the running link without changing its address.
 - **Offline:** "Use the offline demo" on the sign-in card, or add `?offline=1`. Offline state (holds, votes, uploads, new societies) is saved in the browser; use **More, Reset demo data** before the pitch.

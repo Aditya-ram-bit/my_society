@@ -201,7 +201,7 @@ Every screen needs loading, empty and error states, keyboard focus and reduced m
 ## 10. Still open
 
 - Real SMS needs a DLT-registered sender in India; the pitch uses test numbers.
-- Passkeys (3 Dec 2026): the site ID in Authentication, Passkeys is the share link's address, `carol-mirror-solving-vhs.trycloudflare.com` (origin `https://carol-mirror-solving-vhs.trycloudflare.com`), so fingerprints work there on phones and laptops and not at `localhost`. `passkeyHosts` in `js/config.js` must match it. Before, it was `localhost` with origins `http://localhost:8765` to `8768`; set that back after the demo, or the app's final https address (e.g. Vercel). A fingerprint is tied to the site ID, so after a change everyone sets theirs up again (the first hand-over on a new device or address does it).
+- Passkeys: the site ID in Authentication, Passkeys is `localhost` (origins `http://localhost:8765` to `8768`); `passkeyHosts` in `js/config.js` must match it. On 3 Dec 2026 it was moved to a share link for a demo and back after a laptop crash. For phones, it needs the app's final https address (e.g. Vercel). A fingerprint is tied to the site ID, so after a change everyone sets theirs up again (the first hand-over on a new device or address does it).
 - Payment gateway (automatic confirmation) after version 1; RBI rules on payment aggregators apply to anyone who holds the money. Not legal advice.
 - DPDP consent wording for phone numbers and the audit log.
 - Amounts in paise before any real money.
