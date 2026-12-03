@@ -43,11 +43,13 @@ try {
   Write-Host 'Opening the link (a few seconds)...'
   & $cf tunnel --no-autoupdate --url "http://127.0.0.1:$Port" 2>&1 | ForEach-Object {
     $line = "$_"
-    if ($line -match 'https://[a-z0-9-]+\.trycloudflare\.com') {
+    if ($line -match 'https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com') {
       Write-Host ''
       Write-Host "  Share this link: $($Matches[0])" -ForegroundColor Green
       Write-Host '  It works while this window stays open. Ctrl+C stops it.'
       Write-Host ''
+    } elseif ($line -match 'failed to request quick Tunnel') {
+      Write-Host "  This network blocks Cloudflare's tunnel service. Connect the laptop to another network (a phone hotspot works) and run this again." -ForegroundColor Yellow
     } elseif ($line -match '\bERR\b') { Write-Host $line -ForegroundColor Yellow }
   }
 } finally {
