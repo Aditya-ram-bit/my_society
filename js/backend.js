@@ -114,7 +114,7 @@ window.MS = window.MS || {};
       read(sb.from('bill_decisions').select('*').eq('society_id', SOC).order('at'), 'bill_decisions'),
       read(sb.from('month_summaries').select('*').eq('society_id', SOC).order('period'), 'month_summaries'),
       read(sb.from('ledger_entries').select('*').eq('society_id', SOC).order('entry_date').order('created_at'), 'ledger_entries'),
-      read(sb.from('handovers').select('id, election_id, post, status, escalation_reason, created_at, deadline_at, ready_at, completed_at, completed_by, confirmed_with, from_profile, to_profile, from:profiles!handovers_from_profile_fkey(full_name), to:profiles!handovers_to_profile_fkey(full_name)').eq('society_id', SOC).order('created_at', { ascending: false }), 'handovers'),
+      read(sb.from('handovers').select('id, election_id, post, status, round, round_note, escalation_reason, created_at, deadline_at, ready_at, completed_at, completed_by, confirmed_with, from_profile, to_profile, from:profiles!handovers_from_profile_fkey(full_name), to:profiles!handovers_to_profile_fkey(full_name)').eq('society_id', SOC).order('created_at', { ascending: false }), 'handovers'),
       read(sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30), 'notifications'),
       read(sb.from('flats').select('id, flat_no, wing, sqft').in('id', (B.ctx.flats || []).map(f => f.flat_id).concat(['00000000-0000-0000-0000-000000000000'])), 'flats'),
       read(sb.from('elections').select('id, held_on, doc_path, recorded_at, recorded_by, election_results(post, profile_id, profiles(full_name))').eq('society_id', SOC).order('held_on', { ascending: false }), 'elections'),
@@ -209,7 +209,7 @@ window.MS = window.MS || {};
   const U_date = (iso) => (MS.ui ? MS.ui.dateTime(iso) : iso);
 
   /* ---------- handover period: the Handovers tab shows only while posts are changing hands ---------- */
-  const OPEN = ['awaiting_approvals', 'ready', 'escalated'];
+  const OPEN = ['awaiting_approvals', 'ready', 'rejected', 'escalated'];
   B.phase = () => {
     const hs = B.data.handovers || [];
     if (hs.some(h => OPEN.includes(h.status))) return true;

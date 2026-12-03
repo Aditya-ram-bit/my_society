@@ -34,6 +34,7 @@
 .ho-cands .row[aria-pressed="true"] { background: var(--surface-2); }
 .ho-cands .row-end svg { color: var(--ok); }
 .ho-pick .ho-person { margin-bottom: var(--s3); }
+.ho-sub { font-size: var(--fs-sm); font-family: var(--font-body); font-weight: 600; margin: var(--s3) 0 var(--s2); }
 
 /* Fingerprints on More: rows run edge to edge inside the padded panel */
 .fp-list { margin-inline: calc(-1 * var(--s5)); }
