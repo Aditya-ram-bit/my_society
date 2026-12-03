@@ -68,6 +68,9 @@ try {
       Write-Host "  Share this link: $($Matches[0])" -ForegroundColor Green
       Write-Host '  It works while this window stays open. Ctrl+C stops it.'
       Write-Host ''
+    } elseif ($line -match 'status 429') {
+      Write-Host "  Cloudflare is limiting new links from this network for now (too many in a short time). Keep this window open and run scripts\cloudflare-retry.ps1 in another: it retries every 90 seconds." -ForegroundColor Yellow
+      Read-Host '  Press Enter to stop the server'
     } elseif ($line -match 'failed to request quick Tunnel') {
       Write-Host "  This network blocks Cloudflare's tunnel service. Connect the laptop to another network (a phone hotspot works) and run this again." -ForegroundColor Yellow
     } elseif ($line -match '\bERR\b') { Write-Host $line -ForegroundColor Yellow }
