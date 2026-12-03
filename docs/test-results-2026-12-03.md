@@ -77,5 +77,6 @@ No console errors in any tab.
 
 ## Still to do
 
-- The fingerprint step of Murthy's handover (test 26) is waiting for Aditya.
+- The fingerprint step of Murthy's handover (test 26) is waiting for Aditya. Since 3 Dec 2026 fingerprints work on the share link only (the passkey site ID moved there), so do it on that link; the first time there it sets up a new fingerprint, then confirms.
+- Found and fixed (migration 15): a corrected election result with an earlier date was ignored, so no Start handover button appeared. The result recorded last now counts.
 - The "Held an election? Record the result here" line on the Society page shows only before an election is recorded; it was added after the reset, so it is checked in code only.

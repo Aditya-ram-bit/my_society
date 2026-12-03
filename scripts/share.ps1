@@ -7,7 +7,8 @@
   3. Opens a Cloudflare quick tunnel (free, no account) and prints the https link.
 
   The link works while this window stays open. Ctrl+C stops it; the next run gets a new link.
-  Fingerprints (passkeys) work only at localhost, so do the hand-over step on this laptop at http://localhost:8765.
+  Fingerprints (passkeys) work only at the address in Supabase, Authentication, Passkeys (js/config.js passkeyHosts).
+  Since 3 Dec 2026 that is this link's address, so update it with -Refresh; a new run gets a new address.
 
   Run:      powershell -ExecutionPolicy Bypass -File scripts\share.ps1
   Update:   powershell -ExecutionPolicy Bypass -File scripts\share.ps1 -Refresh
