@@ -58,9 +58,24 @@ Meera Kulkarni signed in at `localhost:8767` (Aditya typed the code), on a phone
 
 Found and fixed: the bank transfer showed the account name "Veracious Vanivillas Co-operative Housing Society Ltd" while UPI showed "Veracious Vanivillas Owners Association". Migration 14 makes the account name match the UPI payee.
 
+Lakshmi Rao (accountant) signed in at `localhost:8766` (Aditya typed the code).
+
+| # | Test | Result |
+|---|---|---|
+| 36 | Collections before import | Pass. "₹30,038 matched, ₹36,788 waiting for the bank, 453 flats not yet paid." Waiting table shows Paid by (NEFT, UPI, IMPS) and Reference for B-304, D-101, B-702, E-108 |
+| 37 | Use the demo statement | Pass. Preview: 6 lines, ₹43,300, "Demo: includes 1 credit for payments entered in this demo", the extra line being `NEFT/DEMON37647481385/FLAT B-304` |
+| 38 | Import 6 lines | Pass. "6 lines imported. 3 payments matched. 1 payment’s amount differs from the bank." Now ₹58,276 matched, ₹8,550 waiting; D-101 shows "Bank shows ₹8,500" |
+| 39 | Match D-101 to its ₹8,500 line | Refused, correctly: "The amounts differ: ₹8,550 paid, ₹8,500 in the bank. Reject it or ask the resident." |
+| 40 | Import the demo statement again | Pass. No extra demo line (Meera's payment is matched); "0 lines imported, 5 already there." |
+| 41 | Matched list | Pass. Each shows how it was paid: B-304 NEFT, A-605 UPI, D-903 UPI, A-201 NEFT, E-108 UPI, B-702 IMPS, with receipts |
+| 42 | Meera's statement and bell | Pass. "Receipt R-26-00074, 3 Dec 2026, by NEFT"; notification "Payment received" |
+| 43 | Ledger and log | Pass. Memos "Maintenance from B-304 by NEFT", "... B-702 by IMPS", "... E-108 by UPI"; log unbroken, 147 entries |
+
+Found and fixed: at phone width the statement preview's date column wrapped and "2 Dec" overlapped the narration. The preview now puts the date under the narration, and long references wrap.
+
 No console errors in any tab.
 
-## Not yet tested on screen
+## Still to do
 
-- Lakshmi importing the demo statement (needs Lakshmi signed in).
+- The fingerprint step of Murthy's handover (test 26) is waiting for Aditya.
 - The "Held an election? Record the result here" line on the Society page shows only before an election is recorded; it was added after the reset, so it is checked in code only.

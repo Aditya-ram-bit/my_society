@@ -49,6 +49,9 @@
 .pay-kinds legend { font-size: var(--fs-sm); color: var(--ink-2); margin-bottom: var(--s2); }
 .pay-kinds label { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; }
 
+/* Bank statement preview: long references break instead of pushing the amount off screen */
+.imp-prev td[data-label="Line"] { overflow-wrap: anywhere; }
+
 /* UPI QR code on a laptop */
 .upi-qr { margin: 0; display: grid; justify-items: center; gap: var(--s2); }
 .upi-qr svg { width: min(240px, 70vw); height: auto; background: #fff; padding: 6px; border-radius: var(--r-sm); }
