@@ -1,0 +1,56 @@
+<#
+  Share the MySociety demo as a temporary https website that opens on any phone or laptop.
+
+  1. Copies only the app's public files from the last commit (index.html, css, js, fonts, img, demo) to a temp folder.
+     Never .env, docs, migrations or scripts. Uncommitted changes are not included: commit them first.
+  2. Serves that folder on this computer only (127.0.0.1).
+  3. Opens a Cloudflare quick tunnel (free, no account) and prints the https link.
+
+  The link works while this window stays open. Ctrl+C stops it; the next run gets a new link.
+  Fingerprints (passkeys) work only at localhost, so do the hand-over step on this laptop at http://localhost:8765.
+
+  Run:  powershell -ExecutionPolicy Bypass -File scripts\share.ps1
+#>
+param([int]$Port = 8780)
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+
+$cf = (Get-Command cloudflared -ErrorAction SilentlyContinue).Source
+if (-not $cf) { $cf = @("${env:ProgramFiles(x86)}\cloudflared\cloudflared.exe", "$env:ProgramFiles\cloudflared\cloudflared.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+if (-not $cf) { throw 'cloudflared is not installed. Install it with: winget install --id Cloudflare.cloudflared --exact' }
+$py = (Get-Command python).Source
+
+# 1. Public files only, from the last commit
+$site = Join-Path $env:TEMP 'mysociety-share'
+$zip = Join-Path $env:TEMP 'mysociety-share.zip'
+if (Test-Path $site) { Remove-Item $site -Recurse -Force }
+git -C $repo archive --format=zip -o $zip HEAD index.html css js fonts img demo
+if ($LASTEXITCODE -ne 0) { throw 'Could not copy the app files from git.' }
+Expand-Archive -Path $zip -DestinationPath $site
+Remove-Item $zip
+if (git -C $repo status --porcelain -- index.html css js fonts img demo) {
+  Write-Warning 'There are uncommitted changes to the app. The link shows the last commit only.'
+}
+
+# 2. Web server on this computer only
+$server = Start-Process -FilePath $py -ArgumentList @("`"$PSScriptRoot\share-server.py`"", $Port, "`"$site`"") -WindowStyle Hidden -PassThru
+Start-Sleep -Milliseconds 800
+if ($server.HasExited) { throw "The web server didn't start. Is port $Port in use? Run again with -Port 8781." }
+
+# 3. The tunnel. cloudflared writes its messages to stderr, so don't stop on them.
+$ErrorActionPreference = 'Continue'
+try {
+  Write-Host 'Opening the link (a few seconds)...'
+  & $cf tunnel --no-autoupdate --url "http://127.0.0.1:$Port" 2>&1 | ForEach-Object {
+    $line = "$_"
+    if ($line -match 'https://[a-z0-9-]+\.trycloudflare\.com') {
+      Write-Host ''
+      Write-Host "  Share this link: $($Matches[0])" -ForegroundColor Green
+      Write-Host '  It works while this window stays open. Ctrl+C stops it.'
+      Write-Host ''
+    } elseif ($line -match '\bERR\b') { Write-Host $line -ForegroundColor Yellow }
+  }
+} finally {
+  if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+  Write-Host 'Stopped. The link no longer works.'
+}

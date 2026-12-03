@@ -11,6 +11,8 @@ Clickable demo of MySociety (housing-society governance app) for the 2 January 2
 ## Run it
 `python -m http.server 8765` in the repo folder, then open http://localhost:8765. Demo state lives in the browser; use More, Reset demo data.
 
+Share it as a temporary website (phones and laptops anywhere): `powershell -ExecutionPolicy Bypass -File scripts\share.ps1`. It copies only the committed public files (index.html, css, js, fonts, img, demo; never `.env` or docs) to a temp folder, serves them on 127.0.0.1 with `scripts/share-server.py`, and opens a Cloudflare quick tunnel (cloudflared, installed with winget on 3 Dec 2026). It prints an https `trycloudflare.com` link that works while the window stays open; each run gets a new link. Never share the repo folder itself with `http.server`: it would serve `.env`. Fingerprints work only at the hosts in `MS.CONFIG.passkeyHosts` (localhost); on a shared link the app says so.
+
 ## Where things are
 - `css/tokens.css`: every colour, font, size, radius and motion knob. Change the look here first.
 - `css/components.css`, `css/screens.css`, `css/patterns.css`: shell, components, screens; `patterns.css` holds the Stitch-style layer and loads last.
