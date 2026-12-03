@@ -2,7 +2,11 @@
 
 Claude Code (front end) writes here when it needs a database change. Newest first.
 
-**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 13 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 14 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+
+## From Claude Code, 3 Dec 2026: one payee name (migration 14)
+
+Data only: the demo bank account's name now matches `societies.upi_payee` ("Veracious Vanivillas Owners Association"), so a resident sees the same name whether they pay by UPI or bank transfer.
 
 ## From Claude Code, 3 Dec 2026: pay by UPI or bank transfer (migration 13)
 

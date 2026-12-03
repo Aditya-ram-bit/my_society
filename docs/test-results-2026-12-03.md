@@ -44,9 +44,23 @@ K. Murthy signed in at `localhost:8765`, Priya Nair (MySociety team) at `127.0.0
 | 27 | Murthy's flat statement | Pass. "Receipt R-26-00071, 3 Dec 2026, by NEFT." |
 | 28 | Murthy opens Collections | Refused, correctly: "Collections are for the treasurer and the accountant." |
 
-No console errors in either tab.
+Meera Kulkarni signed in at `localhost:8767` (Aditya typed the code), on a phone-width window.
+
+| # | Test | Result |
+|---|---|---|
+| 29 | Meera, Flat statement, Pay ₹11,700 | Pass. "How do you want to pay?" with UPI and Bank transfer; no QR code yet |
+| 30 | UPI | Pass. QR code, "Pay to Veracious Vanivillas Owners Association, veraciousvanivillas@demo" with Copy, the @demo note |
+| 31 | UPI reference "12345" | Stopped on screen, correctly: "That doesn’t look like a UPI UTR: 12 digits." |
+| 32 | Pay another way, Bank transfer | Pass. Account name, account number, IFSC `DEMO0000001`, bank, remarks reference `MSF6216325E5`, each with Copy; the DEMO IFSC note; NEFT, IMPS, RTGS |
+| 33 | Switch to IMPS | Pass. Label "IMPS reference", help "12 digits", number keyboard; back to NEFT |
+| 34 | Fill a demo reference, I’ve paid | Pass. `DEMON37647481385` recorded. Statement: "Paid 3 Dec 2026 by NEFT, reference DEMON37647481385. The accountant matches it to the bank statement." Dues today ₹0 |
+| 35 | One payment only | Pass. B-304 has a single payment (method `neft`, `awaiting_match`); switching methods reused it |
+
+Found and fixed: the bank transfer showed the account name "Veracious Vanivillas Co-operative Housing Society Ltd" while UPI showed "Veracious Vanivillas Owners Association". Migration 14 makes the account name match the UPI payee.
+
+No console errors in any tab.
 
 ## Not yet tested on screen
 
-- Meera paying by UPI and by bank transfer, and Lakshmi importing the demo statement. These need Meera and Lakshmi signed in (ports 8766 and 8767 are open for them).
+- Lakshmi importing the demo statement (needs Lakshmi signed in).
 - The "Held an election? Record the result here" line on the Society page shows only before an election is recorded; it was added after the reset, so it is checked in code only.
