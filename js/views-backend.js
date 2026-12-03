@@ -38,14 +38,38 @@ window.MS = window.MS || {};
   N.team = { tabs: ['team', 'platform', 'more'], side: [['', ['team', 'platform']]] };   // the MySociety desk is always there
   N.owner.side[0][1].splice(1, 0, 'handovers');
   N.owner.side[2][1] = ['society', 'neighbourhood', 'log'];
-  ['chair', 'secretary'].forEach(r => { const g = N[r].side[1][1]; ['handovers', 'log'].forEach(k => { if (!g.includes(k)) g.splice(1, 0, k); }); });
-  // Handovers shows in the tabs and the sidebar only while posts are changing hands (an open handover, or an
-  // election in the last 60 days not yet handed over). The rest of the time it lives on the Society page.
-  const inPhase = (k) => k !== 'handovers' || B.phase();
-  Object.keys(N).filter(r => r !== 'team').forEach(r => {
-    const base = N[r];
-    N[r] = { get tabs() { return base.tabs.filter(inPhase); }, get side() { return base.side.map(g => [g[0], g[1].filter(inPhase)]).filter(g => g[1].length); } };
+  ['chair', 'secretary'].forEach(r => { const g = N[r].side[1][1]; if (!g.includes('log')) g.splice(1, 0, 'log'); });
+  // Handovers sits second in the main group, where people look first
+  ['owner', 'chair', 'secretary', 'treasurer'].forEach(r => {
+    N[r].side.forEach(g => { const i = g[1].indexOf('handovers'); if (i >= 0) g[1].splice(i, 1); });
+    N[r].side[0][1].splice(1, 0, 'handovers');
   });
+  // Handovers shows to committee members always (they record the election: step 0), and to every member while
+  // posts are changing hands (an open handover, or an election in the last 60 days not yet handed over).
+  // On a phone it takes the second tab; the tab it pushes out is listed on the More page (see moreSections).
+  const sitting = () => ['chair', 'secretary', 'treasurer', 'committee'].some(r => B.roles().includes(r));
+  const hoShown = () => B.phase() || sitting();
+  const inPhase = (k) => k !== 'handovers' || hoShown();
+  Object.keys(N).filter(r => r !== 'team').forEach(r => {
+    const base = N[r], hasHo = () => base.side.some(g => g[1].includes('handovers'));
+    N[r] = {
+      get tabs() {
+        const t = base.tabs.filter(inPhase);
+        if (!hoShown() || !hasHo() || t.includes('handovers')) return t;
+        t.splice(1, 0, 'handovers');
+        if (t.length > 5) t.splice(t.length - 2, 1);
+        return t;
+      },
+      get side() { return base.side.map(g => [g[0], g[1].filter(inPhase)]).filter(g => g[1].length); }
+    };
+  });
+  // Phone: every sidebar section that isn't a bottom tab, so nothing is out of reach (hidden on a laptop)
+  const moreSections = () => {
+    const n = MS.NAV[MS.session.role] || MS.NAV.owner, tabs = n.tabs, seen = new Set();
+    const keys = n.side.flatMap(g => g[1]).filter(k => !tabs.includes(k) && MS.NAV_LABEL[k] && !seen.has(k) && seen.add(k));
+    if (!keys.length) return '';
+    return '<section class="panel more-sections"><h2 class="sr-only">Sections</h2><div class="rows">' + keys.map(k => '<a class="row" href="#' + k + '"><div class="row-ico">' + I(MS.NAV_LABEL[k][1]) + '</div><div class="row-main"><b>' + esc(MS.navLabel(k)) + '</b></div>' + I('chev', 'chev') + '</a>').join('') + '</div></section>';
+  };
   const baseHome = MS.homeRoute;
   MS.homeRoute = () => ({ accountant: 'collections', committee: 'today', team: 'team' }[MS.session.role] || baseHome());
 
@@ -821,8 +845,11 @@ window.MS = window.MS || {};
   if (baseMore) R.more = {
     title: baseMore.title,
     render() {
-      const html = baseMore.render(), cut = html.lastIndexOf('<button class="btn btn-ghost btn-block" data-act="signout">');
-      return cut < 0 ? html : html.slice(0, cut) + fpCard() + html.slice(cut);
+      let html = baseMore.render();
+      const cut = html.lastIndexOf('<button class="btn btn-ghost btn-block" data-act="signout">');
+      if (cut >= 0) html = html.slice(0, cut) + fpCard() + html.slice(cut);
+      const first = html.indexOf('</section>');   // after the profile card
+      return first < 0 ? html : html.slice(0, first + 10) + moreSections() + html.slice(first + 10);
     }
   };
   B.fpMsg = '';

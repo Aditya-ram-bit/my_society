@@ -60,3 +60,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ho-step { transition: none; }
 }
+
+/* More page on a phone: sections that are not bottom tabs (the sidebar shows them on a laptop) */
+@media (min-width: 980px) { .more-sections { display: none; } }
