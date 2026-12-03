@@ -2,7 +2,17 @@
 
 Claude Code (front end) writes here when it needs a database change. Newest first.
 
-**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 14 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 15 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+
+## From Claude Code, 3 Dec 2026: the result recorded last counts (migration 15)
+
+Found in a demo run: three results were recorded in a row, the first dated 3 Dec (nobody changing), then two dated 1 Dec (the last with real changes). `handover_plan` picked the election with the latest date, so the 3 Dec one stayed in force and no Start handover button appeared.
+
+- New `private.current_election(society)`: the election recorded last (`recorded_at`), whatever date it carries. Not callable from the browser.
+- `handover_plan` shows that election.
+- `start_handover` refuses any other election of the society ("A newer election result has been recorded..."). Before, it accepted any recorded election.
+- `record_election` writes `replaces` (the previous current election's id) into the `election.recorded` log entry.
+- Front end: after a result where nobody changes, the Handovers page offers "Record the result again" (it replaces the last one), and the form asks once before recording a result where nobody changes.
 
 ## From Claude Code, 3 Dec 2026: one payee name (migration 14)
 

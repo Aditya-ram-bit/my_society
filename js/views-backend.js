@@ -209,7 +209,9 @@ window.MS = window.MS || {};
       else {
         const d = p.data, e = d.election, open = e && e.recent && (d.posts || []).some(x => x.changes);
         if (e && e.recent) mid += electionPanel(d);
-        if (d.can_record && !open) mid += '<section class="panel pad stack" style="margin-bottom:20px"><h2>After an election</h2><p>Record the result first: the date, the signed result and who was elected. Then the outgoing member of each post that changes starts its handover, and the rest of the committee votes.</p><div class="cluster"><a class="btn btn-primary" href="#handover-start">Record the election result</a></div></section>';
+        if (d.can_record && !open) mid += e && e.recent
+          ? '<section class="panel pad stack" style="margin-bottom:20px"><h2>Wrong people or date?</h2><p>The result recorded last is the one that counts. Record it again with the posts that changed hands; the new record replaces this one, and both stay in the society log.</p><div class="cluster"><a class="btn btn-ghost" href="#handover-start">Record the result again</a></div></section>'
+          : '<section class="panel pad stack" style="margin-bottom:20px"><h2>After an election</h2><p>Record the result first: the date, the signed result and who was elected. Then the outgoing member of each post that changes starts its handover, and the rest of the committee votes.</p><div class="cluster"><a class="btn btn-primary" href="#handover-start">Record the election result</a></div></section>';
       }
       return page(U.head('Committee handovers', 'After an election, each post that changes hands moves here. The outgoing member starts it, the rest of the committee votes, and once all approve it is handed over with a fingerprint. Every member can follow each step.') +
         (toVote.length ? '<section class="panel" style="margin-bottom:20px"><div class="panel-h"><h2>Your vote is needed, ' + toVote.length + '</h2></div><ul class="rows">' + toVote.map(voteRow).join('') + '</ul></section>' : '') + mid +
@@ -497,7 +499,8 @@ window.MS = window.MS || {};
         electionPanel(d, 'Posts that change hands') +
         '<p class="faint">Starting asks every other committee member to vote within ' + approvalDays() + ' days. Once all approve, the outgoing member hands over with their fingerprint. If anyone rejects, it comes back to the outgoing member to fix.</p>');
       if (!d.can_record) return page(U.head('Record the election', '', '', back) + U.note('Only a sitting committee member can record the election result, and only while no handover is open.', '', 'lock'));
-      return page(U.head('Record the election', 'Step one after an election. The form starts with the committee as it is now: change the posts that changed hands.', '', back) + electionForm());
+      return page(U.head('Record the election', 'Step one after an election. The form starts with the committee as it is now: change the posts that changed hands.', '', back) +
+        (e && e.recent ? U.note('This replaces the result recorded on ' + esc(U.date(e.recorded_at)) + ' (election of ' + esc(U.date(e.held_on)) + '). The result recorded last is the one that counts.', '', 'info') : '') + electionForm());
     }
   };
   const approvalDays = () => { const s = (B.data.settings || []).find(x => x.society_id === S.soc().id); return s ? s.approval_days : 7; };
@@ -540,6 +543,9 @@ window.MS = window.MS || {};
     const fail = (m) => { err.textContent = m; err.hidden = false; };
     if (!held) return fail('Add the date of the election.');
     if (!results.length) return fail('Pick who was elected to at least one post.');
+    // The form starts with today's committee, so recording it unchanged is usually a slip: ask once
+    const now = S.soc().posts || [], same = results.every(r => { const c = now.find(x => x.post === r.post); return c && c.profile === r.profile_id; });
+    if (same && f.dataset.same !== '1') { f.dataset.same = '1'; return fail('Nobody changes post in this result, so nothing will be handed over. Change the posts that changed hands, or press Record again to record it as it is.'); }
     const done = busy(f.querySelector('button[type="submit"]'), 'Recording…');
     let path = null;
     try {

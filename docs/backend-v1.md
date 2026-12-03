@@ -120,9 +120,9 @@ Storage bucket `society-docs` (private), one folder per society (`vv/...`). Memb
 | Action | Who | Args | Returns |
 |---|---|---|---|
 | `my_context` | anyone signed in | none | `{profile, flats[], posts[], staff[], mysociety_team, access_request_pending}`; use it to pick the role and home screen |
-| `record_election` | a sitting committee member, while no handover is open | `p_society, p_held_on` (within 60 days), `p_results [{post, profile_id}]`, `p_doc_path` (under `soc/elections/`) | election id |
+| `record_election` | a sitting committee member, while no handover is open | `p_society, p_held_on` (within 60 days), `p_results [{post, profile_id}]`, `p_doc_path` (under `soc/elections/`) | election id; a new record replaces the last one (the result recorded last is in force, whatever its date) |
 | `handover_plan` | members | `p_society` | `{can_record, election {id, held_on, recorded_by, recorded_at, doc_path, recent}, posts [{post, label, elected, holder {id, name, on_app}, changes, handover {id, status, round}, can_start}]}` |
-| `start_handover` | the outgoing holder (or the elected person if the holder isn't on the app) | `p_election, p_post` | handover id; asks every other committee member to vote |
+| `start_handover` | the outgoing holder (or the elected person if the holder isn't on the app), from the current election only | `p_election, p_post` | handover id; asks every other committee member to vote |
 | `decide_handover` | each approver | `p_handover, p_approve, p_reason` (8+ characters to reject) | `awaiting_approvals`, `ready` or `rejected` |
 | `restart_handover` | the outgoing holder (as for starting) | `p_handover, p_note` (what was fixed) | `{ok, round}`. Status `rejected` only; fresh votes and deadline |
 | `demo_fill_votes` | MySociety team, demo society only | `p_handover, p_reject` | votes entered for approvers who haven't signed up, logged as demo votes; with `p_reject` the first one rejects |
