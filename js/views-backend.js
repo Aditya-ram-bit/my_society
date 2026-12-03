@@ -953,7 +953,13 @@ window.MS = window.MS || {};
   /* ---------- where people find the new screens ---------- */
   // Society page: links to handovers and the log
   const baseSociety = R['society-'].render;
-  R['society-'].render = (id) => baseSociety(id).replace('<div class="bill-grid">', '<section class="panel" style="margin-bottom:24px"><ul class="rows"><li><a class="row" href="#handovers"><div class="row-ico">' + I('shield') + '</div><div class="row-main"><b>Committee handovers</b><small>' + S.handovers().filter(h => !['completed', 'cancelled'].includes(h.status)).length + ' in progress</small></div>' + I('chev', 'chev') + '</a></li><li><a class="row" href="#log"><div class="row-ico">' + I('log') + '</div><div class="row-main"><b>Society log</b><small>Check that no record was changed</small></div>' + I('chev', 'chev') + '</a></li></ul></section><div class="bill-grid">');
+  // Step 0: a sitting committee member records the election here; then the Handovers tab shows until all is handed over
+  const hoSub = () => {
+    const open = S.handovers().filter(h => !['completed', 'cancelled'].includes(h.status)).length;
+    if (open) return open + ' in progress';
+    return !B.phase() && ['chair', 'secretary', 'treasurer', 'committee'].some(has) ? 'Held an election? Record the result here to start the handovers.' : 'None in progress';
+  };
+  R['society-'].render = (id) => baseSociety(id).replace('<div class="bill-grid">', '<section class="panel" style="margin-bottom:24px"><ul class="rows"><li><a class="row" href="#handovers"><div class="row-ico">' + I('shield') + '</div><div class="row-main"><b>Committee handovers</b><small>' + hoSub() + '</small></div>' + I('chev', 'chev') + '</a></li><li><a class="row" href="#log"><div class="row-ico">' + I('log') + '</div><div class="row-main"><b>Society log</b><small>Check that no record was changed</small></div>' + I('chev', 'chev') + '</a></li></ul></section><div class="bill-grid">');
   // Owner home: handover steps waiting on me go first in "What needs you"
   const baseHome2 = R.home.render;
   R.home.render = (p) => {
