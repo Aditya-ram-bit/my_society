@@ -42,9 +42,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Server(http.server.ThreadingHTTPServer):
+    # A page asks for about 30 files at once through the tunnel. The default queue (5) made Windows refuse
+    # some of them, which the link showed as 502 errors and a blank page.
+    request_queue_size = 128
+    daemon_threads = True
+
+
 def main():
     port, folder = int(sys.argv[1]), sys.argv[2]
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Handler, directory=folder))
+    server = Server(('127.0.0.1', port), functools.partial(Handler, directory=folder))
     server.serve_forever()
 
 

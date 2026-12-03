@@ -48,8 +48,12 @@ if (-not $cf) { $cf = @("${env:ProgramFiles(x86)}\cloudflared\cloudflared.exe", 
 if (-not $cf) { throw 'cloudflared is not installed. Install it with: winget install --id Cloudflare.cloudflared --exact' }
 $py = (Get-Command python).Source
 
-# 2. Web server on this computer only
-$server = Start-Process -FilePath $py -ArgumentList @("`"$PSScriptRoot\share-server.py`"", $Port, "`"$site`"") -WindowStyle Hidden -PassThru
+# 2. Web server on this computer only (first stop one left over from an earlier run)
+Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+  $old = Get-CimInstance Win32_Process -Filter "ProcessId = $($_.OwningProcess)"
+  if ($old -and $old.CommandLine -match 'share-server\.py') { Stop-Process -Id $old.ProcessId -Force }
+}
+$server =Start-Process -FilePath $py -ArgumentList @("`"$PSScriptRoot\share-server.py`"", $Port, "`"$site`"") -WindowStyle Hidden -PassThru
 Start-Sleep -Milliseconds 800
 if ($server.HasExited) { throw "The web server didn't start. Is port $Port in use? Run again with -Port 8781." }
 
@@ -70,5 +74,10 @@ try {
   }
 } finally {
   if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
+  # A server restarted by hand while the link was open has another process id
+  Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+    $p = Get-CimInstance Win32_Process -Filter "ProcessId = $($_.OwningProcess)"
+    if ($p -and $p.CommandLine -match 'share-server\.py') { Stop-Process -Id $p.ProcessId -Force }
+  }
   Write-Host 'Stopped. The link no longer works.'
 }
