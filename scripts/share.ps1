@@ -9,28 +9,43 @@
   The link works while this window stays open. Ctrl+C stops it; the next run gets a new link.
   Fingerprints (passkeys) work only at localhost, so do the hand-over step on this laptop at http://localhost:8765.
 
-  Run:  powershell -ExecutionPolicy Bypass -File scripts\share.ps1
+  Run:      powershell -ExecutionPolicy Bypass -File scripts\share.ps1
+  Update:   powershell -ExecutionPolicy Bypass -File scripts\share.ps1 -Refresh
+            (after a new commit: the running link shows it at once and keeps its address)
 #>
-param([int]$Port = 8780)
+param([int]$Port = 8780, [switch]$Refresh)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+
+# 1. Public files only, from the last commit, into a fresh folder
+$site = Join-Path $env:TEMP 'mysociety-share'
+$fresh = Join-Path $env:TEMP 'mysociety-share-new'
+$zip = Join-Path $env:TEMP 'mysociety-share.zip'
+if (Test-Path $fresh) { Remove-Item $fresh -Recurse -Force }
+git -C $repo archive --format=zip -o $zip HEAD index.html css js fonts img demo
+if ($LASTEXITCODE -ne 0) { throw 'Could not copy the app files from git.' }
+Expand-Archive -Path $zip -DestinationPath $fresh
+Remove-Item $zip
+$commit = git -C $repo rev-parse --short HEAD
+if (git -C $repo status --porcelain -- index.html css js fonts img demo) {
+  Write-Warning 'There are uncommitted changes to the app. The link shows the last commit only.'
+}
+
+if ($Refresh) {
+  if (-not (Test-Path $site)) { throw 'No link is running. Start one without -Refresh.' }
+  robocopy $fresh $site /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+  if ($LASTEXITCODE -ge 8) { throw 'Could not update the shared files.' }
+  Remove-Item $fresh -Recurse -Force
+  Write-Host "Updated. The open link now shows commit $commit; people may need to reload the page." -ForegroundColor Green
+  exit 0
+}
+if (Test-Path $site) { Remove-Item $site -Recurse -Force }
+Move-Item $fresh $site
 
 $cf = (Get-Command cloudflared -ErrorAction SilentlyContinue).Source
 if (-not $cf) { $cf = @("${env:ProgramFiles(x86)}\cloudflared\cloudflared.exe", "$env:ProgramFiles\cloudflared\cloudflared.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1 }
 if (-not $cf) { throw 'cloudflared is not installed. Install it with: winget install --id Cloudflare.cloudflared --exact' }
 $py = (Get-Command python).Source
-
-# 1. Public files only, from the last commit
-$site = Join-Path $env:TEMP 'mysociety-share'
-$zip = Join-Path $env:TEMP 'mysociety-share.zip'
-if (Test-Path $site) { Remove-Item $site -Recurse -Force }
-git -C $repo archive --format=zip -o $zip HEAD index.html css js fonts img demo
-if ($LASTEXITCODE -ne 0) { throw 'Could not copy the app files from git.' }
-Expand-Archive -Path $zip -DestinationPath $site
-Remove-Item $zip
-if (git -C $repo status --porcelain -- index.html css js fonts img demo) {
-  Write-Warning 'There are uncommitted changes to the app. The link shows the last commit only.'
-}
 
 # 2. Web server on this computer only
 $server = Start-Process -FilePath $py -ArgumentList @("`"$PSScriptRoot\share-server.py`"", $Port, "`"$site`"") -WindowStyle Hidden -PassThru
