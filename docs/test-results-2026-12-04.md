@@ -46,11 +46,28 @@ Who was where: Sunita Pai (committee, owns D-101) at `localhost:8766`; S. Naraya
 - Hash chain: 208 entries for Veracious Vanivillas, none broken.
 - Supabase security check after migration 18: nothing new. The findings are by design: every action checks the person inside; `quote_invite` and `submit_quote` are open to signed-out vendors but need a one-time link; the tables with no read rule are read only through actions.
 
+## 5 Dec 2026: the paths left untested on 4 Dec
+
+Migration 19, and changes to `js/eoffice.js` and `js/views-works.js`.
+
+| # | Check | Result |
+|---|---|---|
+| 27 | Lakshmi: "Send reminders to the unpaid flats" | Pass. 454 flats, ₹44,25,864. Reply was casual to a formal line: fixed (tone now decided in code for Latin text) |
+| 28 | Lakshmi: "B-304 ko reminder bhej do" | Pass. B-304, ₹11,700 |
+| 29 | Narayan confirms both | Pass. 2 owners on the app reminded, 452 flats have no owner on the app; B-304's owner reminded. The screen said only "Confirmed": now the Recent list says who was reminded and that the rest need reminding another way |
+| 30 | Phrases: 42 in English, Hinglish, Hindi and Kannada script, romanized Kannada; 8 of them held out | With the model 39/42 (held out 7/8); phrase rules alone, as on a shared link, 39/42 with no wrong action, only 3 "can't". Before the fixes: Kannada "please show the November report" became a one-flat reminder, "which bank credits have not been matched" became "match them" under the rules, Hindi "दिए" (gave) read as polite |
+| 31 | Under ₹1,00,000: lift door closer, repair ₹6,000 or replace ₹18,000 | Pass. Owners chose repair (264 to 81), 3 quotes needed |
+| 32 | Reissue a link, then open the old one | Pass. Old link: "not valid or has expired"; new link took a quote of ₹5,400 |
+| 33 | Reissue a link that has answered; open quotes with 1 of 3 in | Refused, correctly, each with its own message |
+| 34 | Sample quotes for the other 2 | Pass. Quotes opened by themselves and all 3 went to the owners' vote without a shortlist step |
+| 35 | Cancel with no reason; cancel with a reason; vote after cancelling | Refused, done (votes closed), refused |
+| 36 | Reissue near the deadline (migration 19) | Pass. A 1-day deadline moved to 2 days for both unanswered vendors |
+| 37 | `private` functions from the browser | Refused: the API doesn't expose the schema |
+
+Read, not run (they need 7 days to pass): a vote that ends with no quorum or a tie. Repair-or-replace goes back to Reported, and the committee records the visit again. Vendor goes back to Shortlisting, and the committee shortlists again. Ratify told owners "the committee can hold the vote again", which it can't: fixed in migration 19, and each failed vote now says what happens next on the work page.
+
 ## Not tested
 
-- The vendor link after its deadline, and a reissued link.
-- A repair-or-replace vote without quorum (goes back to Reported).
-- The 3-quote path under ₹1,00,000.
-- Reminders prepared and confirmed.
+- A vote or a vendor link actually running past its deadline (code read, see above).
 - Speaking into the microphone: the browser pane has no microphone. Typing was used instead.
 - Phones on a shared link (phrase rules instead of the model).

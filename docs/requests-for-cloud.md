@@ -2,7 +2,12 @@
 
 Claude Code (front end) writes here when it needs a database change. Newest first.
 
-**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 18 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 19 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+
+## From Claude Code, 5 Dec 2026: two deadline gaps (migration 19)
+Applied as `20261204201235_19_deadline_gaps.sql`; both are `create or replace`, so grants are unchanged.
+- `private.finish_poll`: a ratify vote that ends with no quorum or a tie now tells owners the emergency fix goes to the general body. Before, it said "the committee can hold the vote again", which a ratify vote can't (one emergency fix per work).
+- `reissue_vendor_link`: a link reissued near or after the deadline gets at least 2 more days, and so does every vendor who hasn't answered (as `invite_vendors` does). Before, a link reissued after the deadline was expired at once. Returns `due` too.
 
 ## From Claude Code, 4 Dec 2026: the work page shows its voucher (migration 18)
 Applied as `20261204143752_18_work_voucher.sql`. `work_detail` also returns `voucher {no, payee, amount, at, prepared_by, approved_by}` (the latest voucher for the work, names not ids). Nothing else changed. Tested end to end through the app on 4 Dec 2026: `docs/test-results-2026-12-04.md`.

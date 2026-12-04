@@ -178,8 +178,9 @@ window.MS = window.MS || {};
         let h = '<p>' + p.turnout + ' of ' + p.eligible + ' flats have voted. It counts once ' + p.quorum + ' have (half of all flats).' +
           (open ? ' Open until ' + esc(U.dateTime(p.closes_at)) + '; it closes early once one choice has more than half of all flats.' : '') + '</p>' + U.meter(p.turnout / p.eligible * 100, '', 50);
         if (!open) {
-          const res = p.result === 'no_quorum' ? 'No decision: fewer than half the flats voted.' : p.result === 'tie' ? 'No decision: the vote was tied.'
-            : p.result === 'cancelled' ? 'Stopped: the work was cancelled.' : 'Owners chose: ' + label(p, p.result) + '.';
+          const next = { option: ' The committee records the visit again to hold a new vote.', vendor: ' The committee shortlists again to hold a new vote.', ratify: ' The emergency fix goes to the general body.' }[p.kind] || '';
+          const res = p.result === 'no_quorum' ? 'No decision: fewer than half the flats voted.' + next : p.result === 'tie' ? 'No decision: the vote was tied.' + next
+            : p.result === 'cancelled' ? 'Stopped: the work was cancelled.' : 'Owners chose: ' + label(p, p.result) + '.' + (p.kind === 'ratify' && p.result === 'reject' ? next : '');
           h += U.note(esc(res), ['no_quorum', 'tie', 'cancelled'].includes(p.result) ? 'warn' : 'ok', 'check');
           if (p.tally) h += '<ul class="rows">' + p.choices.map(c => '<li class="row" style="cursor:default"><div class="row-main"><b>' + esc(label(p, c)) + '</b></div><div class="row-end num">' + (p.tally[c] || 0) + ' flats</div></li>').join('') + '</ul>';
           return h;

@@ -148,9 +148,9 @@ Storage bucket `society-docs` (private), one folder per society (`vv/...`). Memb
 | `emergency_fix` | committee | `p_work, p_amount` (1 to 25,000), `p_vendor, p_note` | approved without a vote; opens a ratify vote |
 | `set_flat_voter` | an owner of the flat | `p_flat, p_profile` (an owner of that flat) | names the flat's voter; a sole owner votes without this |
 | `cast_flat_vote` | the flat's voter | `p_poll, p_flat, p_choice` | one vote per flat; the log records that the flat voted, not how. Closes the vote once one choice has more than half of all flats or every flat has voted |
-| `close_poll` | members, after the deadline | `p_poll` | result, or no quorum (under half of all flats); a failed repair-or-replace vote goes back to reported |
+| `close_poll` | members, after the deadline | `p_poll` | result, or no quorum (under half of all flats) or a tie. Then: repair-or-replace goes back to reported (record the visit again); vendor goes back to shortlisting; ratify goes to the general body |
 | `invite_vendors` | committee | `p_work, p_vendors [{name, phone}]` (up to 10), `p_days` | one-time links, shown once (stored as SHA-256 hashes). 5 quotes needed when the chosen estimate is above ₹1,00,000, else 3 |
-| `reissue_vendor_link` | committee | `p_invite` | a new link; the old one stops working |
+| `reissue_vendor_link` | committee, for a vendor who hasn't answered | `p_invite` | `{name, phone, token, due}`: a new link; the old one stops working. Near or after the deadline, every unanswered vendor gets at least 2 more days |
 | `quote_invite`, `submit_quote` | anyone with the link (signed out) | `p_token` / `p_token, p_amount, p_warranty_months, p_timeline_days, p_past_work, p_note` | the work's details / quote sealed; a link works once |
 | `open_quotes` | committee, once every invited vendor has answered or after the deadline, and only with the required number of quotes | `p_work` | unseals every quote together (happens by itself when the last invited vendor answers) |
 | `shortlist_quotes` | committee | `p_work, p_quote_ids` (3), `p_reason` (needed when more than 3 came in) | opens the owners' vendor vote; with exactly 3 this happens by itself |
