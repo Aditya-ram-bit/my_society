@@ -107,6 +107,7 @@ window.MS = window.MS || {};
     ['GreenLeaf ke bills dikhao', { action: 'bills_vendor', args: { vendor: 'GreenLeaf' }, tone: 'casual', reply: '' }],
     ['Total paid to GreenLeaf so far?', { action: 'vendor_total', args: { vendor: 'GreenLeaf' }, tone: 'formal', reply: '' }],
     ['Match the payments with the bank statement', { action: 'match_payments', args: {}, tone: 'formal', reply: '' }],
+    ['Anything waiting for my approval?', { action: 'requests', args: {}, tone: 'formal', reply: '' }],
     ['what is the weather tomorrow', { action: 'unknown', args: {}, tone: 'casual', reply: 'I can\'t do that here.' }]
   ];
   let llmState = null;   // null: not checked; true / false
@@ -130,22 +131,25 @@ window.MS = window.MS || {};
     return { action: o.action, args: o.args && typeof o.args === 'object' ? o.args : {}, tone: o.tone, reply: typeof o.reply === 'string' ? o.reply : '', by: 'model' };
   };
   const RULES = [
-    [/\b(help|what can you|kya kar sakt|enu madbahudu)\b/i, 'help'],
-    [/(match|milao|milana).*(payment|statement|utr|bank)|(statement|bank).*(match|milao)/i, 'match_payments'],
-    [/(remind|reminder|yaad dila|nenapisu)/i, (s) => get.flat(s) ? 'reminder_flat' : 'reminders'],
-    [/(voucher|payment voucher)/i, (s) => /\b(list|recent|show|dikha|last)\b/i.test(s) && !get.amount(s) ? 'vouchers' : 'voucher'],
-    [/(pay|payment|bhugtan).*(work|kaam|stp|lift|pump)|(work|kaam).*(pay|payment)/i, (s) => /\b(which|kaun|list|waiting|pending)\b/i.test(s) ? 'works_to_pay' : 'work_payment'],
-    [/(pending|waiting|confirm).*(treasurer|request)|requests?\b/i, 'requests'],
-    [/(not matched|unmatched).*(bank|statement)|(bank|statement).*(not matched|unmatched)/i, 'unmatched_bank'],
+    // Hindi and Kannada script words sit outside \b groups (\b only knows Latin letters)
+    [/\b(help|what can you|kya kar sakt|enu madbahudu)\b|मदद|ಸಹಾಯ/i, 'help'],
+    // questions about what isn't matched come before the instruction to match
+    [/(not|n't|never)\s+(been\s+|yet\s+)?matched|unmatched/i, (s) => /(bank|statement|credit)/i.test(s) ? 'unmatched_bank' : 'awaiting_match'],
     [/(waiting|awaiting).*(match)|match.*(waiting|pending)/i, 'awaiting_match'],
-    [/(category|categories|kharcha|kharch|expense|spend)/i, 'expense_by_category'],
+    [/(match|milao|milana).*(payment|statement|utr|bank)|(statement|bank).*(match|milao)|मिलान|ಹೊಂದಿಸ|ಹೊಂದಾಣಿಕೆ/i, 'match_payments'],
+    [/(remind|reminder|yaad dila|nenapisu)|रिमाइंडर|याद दिला|ರಿಮೈಂಡರ್|ಜ್ಞಾಪನೆ|ನೆನಪಿಸ/i, (s) => get.flat(s) ? 'reminder_flat' : 'reminders'],
+    [/\b(pay|payment)\b.*\b(to|ko)\b/i, (s) => get.amount(s) ? 'voucher' : null],   // "a payment of 12000 to X for Y"
+    [/(voucher|payment voucher)|वाउचर|ವೋಚರ್/i, (s) => /\b(list|recent|show|dikha|last)\b/i.test(s) && !get.amount(s) ? 'vouchers' : 'voucher'],
+    [/(pay|payment|bhugtan).*(work|kaam|stp|lift|pump)|(work|kaam|stp|lift|pump).*(pay|payment)/i, (s) => /\b(which|kaun|list|waiting|pending)\b/i.test(s) ? 'works_to_pay' : 'work_payment'],
+    [/(pending|waiting|confirm).*(treasurer|request|approv)|requests?\b|my approval/i, 'requests'],
+    [/(category|categories|kharcha|kharch|expense|spend)|खर्च|ಖರ್ಚು/i, 'expense_by_category'],
     [/(total).*(to|paid|vendor)|(kitna).*(diya|paid)/i, (s) => vendorFrom(s) ? 'vendor_total' : null],
-    [/\bbills?\b/i, (s) => vendorFrom(s) ? 'bills_vendor' : 'bills_pending'],
-    [/(report|summary|saar)/i, 'month'],
-    [/(history|all dues|saare bill|ella)/i, (s) => get.flat(s) ? 'flat_dues' : null],
-    [/(paid|pay|diya|due|baaki|kattid)/i, (s) => get.flat(s) ? 'check_payment' : null],
-    [/(unpaid|not paid|nahi (diya|kiya)|baaki|pending dues|defaulter|kattilla)/i, 'unpaid'],
-    [/(collect|collection|jama|vasool|vasooli)/i, 'collection']
+    [/\bbills?\b|बिल|ಬಿಲ್/i, (s) => vendorFrom(s) ? 'bills_vendor' : 'bills_pending'],
+    [/(report|summary|saar)|रिपोर्ट|सारांश|ವರದಿ|ರಿಪೋರ್ಟ್|ಸಾರಾಂಶ/i, 'month'],
+    [/(history|all dues|saare bill|ella|hisaab|hisab|statement of)|हिसाब/i, (s) => get.flat(s) ? 'flat_dues' : null],
+    [/(paid|pay|diya|due|baaki|kattid)|दिए|दिया|भुगतान|ಕಟ್ಟಿ|ಪಾವತಿ/i, (s) => get.flat(s) ? 'check_payment' : null],
+    [/(unpaid|not paid|nahi (diya|kiya)|baaki|pending dues|defaulter|kattilla)|बकाया|बाकी|ಬಾಕಿ|ಕಟ್ಟಿಲ್ಲ/i, 'unpaid'],
+    [/(collect|collection|jama|vasool|vasooli)|जमा|वसूल|ಸಂಗ್ರಹ/i, 'collection']
   ];
   function vendorFrom(s) { const m = s.match(/\b(?:from|of|to|ke|ka|ki)\s+([A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*){0,3})/) || s.match(/([A-Z][\w&.-]*(?:\s+[A-Z][\w&.-]*){0,3})\s+(?:ke|ka|ki)\s+bills?/i); return m ? m[1].trim() : null; }
   const byRules = (text) => {
@@ -168,7 +172,14 @@ window.MS = window.MS || {};
     if (u.action === 'bills_vendor' || u.action === 'vendor_total') a.vendor = inText(x.vendor, text) ? String(x.vendor).trim() : vendorFrom(text);
     if (u.action === 'work_payment' && x.work && inText(x.work, text)) a.work = String(x.work).trim();
     Object.keys(a).forEach(k => { if (a[k] == null || a[k] === '') delete a[k]; });
-    return Object.assign({}, u, { args: a, tone: casual(text) || u.tone === 'casual' ? 'casual' : 'formal' });
+    // Tone: in Latin letters the code decides (Hinglish words, all lower case). Kannada and Hindi script have no capitals:
+    // familiar words mean casual, polite forms (कृपया, दिखाइए, भेजिए, ದಯವಿಟ್ಟು) formal, otherwise the model's guess.
+    // (Not a bare -िए: दिए, किए, लिए are not polite forms.)
+    const script = /[ऀ-෿]/.test(text);
+    const tone = !script ? (casual(text) ? 'casual' : 'formal')
+      : /यार|भाई|ಗುರು|ಮಚ್ಚ|ಮಗಾ/.test(text) ? 'casual'
+      : /कृपया|आप |इए|जिए|जिये|ದಯವಿಟ್ಟು|ತಿಳಿಸಿ|ನೀವು/.test(text) ? 'formal' : (u.tone === 'casual' ? 'casual' : 'formal');
+    return Object.assign({}, u, { args: a, tone });
   };
 
   /* ---------- answers: facts from the database, said plainly ---------- */
@@ -209,9 +220,15 @@ window.MS = window.MS || {};
   async function understand(text) {
     let u = null;
     if (await llmCheck()) { try { u = await askModel(text); } catch (e) { console.warn('[e-office] model', e.message); } }
-    if (!u || u.action === 'unknown') { const r = byRules(text); if (!u || r.action !== 'unknown') u = r; }
-    return settle(u, text);
+    const r = byRules(text);
+    if (!u || u.action === 'unknown') { if (!u || r.action !== 'unknown') u = r; }
+    const s = settle(u, text);
+    // Take the phrase rules' complete action over the model's when the model's lacks what it needs (a flat, an amount),
+    // or when the words are in Hindi or Kannada script, where the small model is weakest
+    if (u !== r && r.action !== 'unknown' && r.action !== s.action && (lacks(s) || /[ऀ-෿]/.test(text))) { const s2 = settle(r, text); if (!lacks(s2)) return s2; }
+    return s;
   }
+  const lacks = (s) => (A[s.action].need || []).some(k => s.args[k] == null);
   MS.eoffice = { understand, rulesOnly: (text) => settle(byRules(text), text) };
   async function handle(text) {
     text = text.trim(); if (!text || O.busy) return;
@@ -236,6 +253,10 @@ window.MS = window.MS || {};
 
   /* ---------- the screen ---------- */
   const reqs = () => B.get('eo:list', () => B.rpc('office_list', { p_society: SOC() }));
+  // What a confirmed request did, in one line (plain text)
+  const outcome = (x) => !x ? '' : x.voucher ? 'Voucher ' + x.voucher + '.'
+    : x.matched != null ? pl(x.matched, 'payment', 'payments') + ' matched.'
+    : x.flats != null ? pl(x.on_app, 'owner', 'owners') + ' reminded in the app.' + (x.not_on_app ? ' ' + pl(x.not_on_app, 'flat has', 'flats have') + ' no owner on the app; remind ' + (x.not_on_app === 1 ? 'it' : 'them') + ' another way.' : '') : '';
   R.office = {
     title: () => 'E-office',
     render() {
@@ -243,7 +264,7 @@ window.MS = window.MS || {};
       if (llmState === null) llmCheck().then(() => { if (location.hash === '#office') MS.render(); });
       const L = reqs(), data = L.state === 'ok' ? L.data : { me: {}, requests: [] }, pend = data.requests.filter(r => r.status === 'pending'), done = data.requests.filter(r => r.status !== 'pending').slice(0, 6);
       const reqRow = (r) => '<li class="row" style="cursor:default;align-items:flex-start"><div class="row-main"><b>' + esc(r.summary) + '</b><small>Prepared by ' + esc(r.prepared_by) + ', ' + esc(U.dateTime(r.prepared_at)) + (r.said ? '. Said: “' + esc(r.said) + '”' : '') + '</small>' +
-        (r.status !== 'pending' ? '<small>' + esc({ done: 'Confirmed', rejected: 'Not confirmed', cancelled: 'Withdrawn' }[r.status]) + (r.decided_by ? ' by ' + esc(r.decided_by) : '') + (r.note ? ': ' + esc(r.note) : '') + (r.result && r.result.voucher ? '. Voucher ' + esc(r.result.voucher) : '') + '</small>' : '') + '</div><div class="row-end cluster">' +
+        (r.status !== 'pending' ? '<small>' + esc({ done: 'Confirmed', rejected: 'Not confirmed', cancelled: 'Withdrawn' }[r.status]) + (r.decided_by ? ' by ' + esc(r.decided_by) : '') + (r.note ? ': ' + esc(r.note) : '') + (r.status === 'done' && outcome(r.result) ? '. ' + esc(outcome(r.result)) : '') + '</small>' : '') + '</div><div class="row-end cluster">' +
         (r.status === 'pending' && data.me.confirms && !r.mine ? '<button class="btn btn-primary btn-sm" data-eo="ok" data-id="' + r.id + '">Confirm</button><button class="btn btn-ghost btn-sm" data-eo="no" data-id="' + r.id + '">Reject</button>'
           : r.status === 'pending' && r.mine ? '<span class="muted">Waiting for the treasurer</span> <button class="link-btn" data-eo="withdraw" data-id="' + r.id + '">Withdraw</button>'
           : r.status === 'pending' ? '<span class="muted">Waiting</span>' : '') + '</div></li>';
@@ -291,7 +312,7 @@ window.MS = window.MS || {};
     catch (e) { el.disabled = false; el.innerHTML = html; U.toast(B.msg(e), 'info'); return null; }
   };
   function decide(id, ok, note, el, err) {
-    if (ok) return run(el, 'Confirming…', () => B.rpc('office_decide', { p_request: id, p_approve: true }), r => r.result && r.result.voucher ? 'Confirmed. Voucher ' + r.result.voucher + ' is ready.' : r.result && r.result.matched != null ? 'Confirmed. ' + r.result.matched + ' payments matched.' : r.result && r.result.flats != null ? 'Confirmed. ' + r.result.on_app + ' owners on the app reminded; ' + r.result.not_on_app + ' flats are not on the app.' : 'Confirmed.');
+    if (ok) return run(el, 'Confirming…', () => B.rpc('office_decide', { p_request: id, p_approve: true }), r => 'Confirmed.' + (outcome(r.result) ? ' ' + outcome(r.result) : ''));
     (async () => {
       const html = el.innerHTML; el.disabled = true; el.textContent = 'Sending…';
       try { await B.rpc('office_decide', { p_request: id, p_approve: false, p_note: note }); U.closeSheet(); U.toast('Sent back to the accountant.', 'check'); B.drop('eo:'); MS.render(); }
