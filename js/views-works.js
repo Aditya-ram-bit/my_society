@@ -137,7 +137,7 @@ window.MS = window.MS || {};
         if (error) throw error;
       }
       const id = await B.rpc('report_issue', { p_society: SOC(), p_title: title, p_description: f.elements.desc.value, p_location: f.elements.loc.value, p_photo_path: path });
-      MS.worksPrefill = null; B.drop('wk:');
+      if (MS.storyReported) MS.storyReported(id); B.drop('wk:');
       U.toast('Reported. The committee has been told.', 'check');
       location.hash = 'work-' + id;
     } catch (e) { done(); fail(B.msg(e)); }

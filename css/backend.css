@@ -81,3 +81,5 @@
 .wk-q { max-width: 640px; margin: 0 auto; padding: var(--s5) var(--s4); }
 .wk-q > * + * { margin-top: var(--s4); }
 .wk-q-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.wk-story { margin-bottom: var(--s4); border-left: 4px solid var(--brand); }
+.wk-story-k { display: flex; gap: var(--s2); align-items: center; font-size: var(--fs-sm); font-weight: 600; color: var(--brand); }
