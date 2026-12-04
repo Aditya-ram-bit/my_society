@@ -2,7 +2,14 @@
 
 Claude Code (front end) writes here when it needs a database change. Newest first.
 
-**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 16 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 17 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+
+## From Claude Code, 4 Dec 2026: e-office for the accounts team (migration 17)
+Applied as `20261204122606_17_eoffice.sql`. New tables `office_requests` (the accounts team reads them) and `payment_vouchers` (every member reads them).
+- `office_ask(society, kind, args)`: questions answered at once from the books, accounts team only (treasurer or accountant). Kinds: check_payment, flat_dues, unpaid, collection, awaiting_match, unmatched_bank, bills_pending, bills_vendor, vendor_total, expense_by_category, month, works_to_pay, vouchers, requests. All figures are computed in the database.
+- `office_prepare(society, kind, args, said)`: the accountant only. Kinds: voucher (payee, amount, purpose), work_payment (amount and payee taken from the owners' chosen quote), reminders, reminder_flat, match_payments (same UTR and amount). The treasurer is notified.
+- `office_decide(request, approve, note)`: the treasurer only, never the person who prepared it; a rejection needs a reason. Confirming a payment creates a numbered voucher `PV/<year>/<n>`; nothing moves money. A work payment closes the work and tells the owners. `office_cancel` lets the preparer withdraw it. `office_list` gives the screen its list.
+- `demo_reset` now clears vouchers and e-office requests too.
 
 ## From Claude Code, 4 Dec 2026: works, from a reported problem to the owners' choice of vendor (migration 16)
 Applied as `20261204121438_16_works.sql`. New tables `works`, `work_polls`, `work_votes`, `flat_voters`, `work_vendor_invites`, `work_quotes` (members read `works` and `work_polls`; the rest only through `work_detail`, so quote amounts stay sealed and ballots secret).
