@@ -2,7 +2,14 @@
 
 Claude Code (front end) writes here when it needs a database change. Newest first.
 
-**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 15 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 16 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+
+## From Claude Code, 4 Dec 2026: works, from a reported problem to the owners' choice of vendor (migration 16)
+Applied as `20261204121438_16_works.sql`. New tables `works`, `work_polls`, `work_votes`, `flat_voters`, `work_vendor_invites`, `work_quotes` (members read `works` and `work_polls`; the rest only through `work_detail`, so quote amounts stay sealed and ballots secret).
+- Flow: `report_issue` (any member, optional photo in `<society>/works/`; the storage insert rule now allows members there) → `record_inspection` (committee: technician, repair and replace estimates; opens the owners' vote) → `cast_flat_vote` (one vote per flat by its nominated voter: the sole owner, or the owner named with `set_flat_voter`) → `invite_vendors` (one-time links, stored as SHA-256 hashes; 5 quotes when the chosen estimate is above ₹1,00,000, else 3) → `submit_quote` (signed out, by link) → quotes unseal when every invited vendor has answered or the deadline passes (`open_quotes`) → `shortlist_quotes` (3; under ₹1,00,000 all 3 go to the vote by themselves) → owners' vendor vote → awarded to the winner → `work_progress` (start, update, complete; completion tells the accounts team to prepare payment). `emergency_fix` (≤ ₹25,000, no vote) opens a ratify vote. `cancel_work`.
+- Votes: 7 days, quorum half of all flats (460 in vv). A vote closes by itself once one choice has more than half of all flats or every flat has voted; otherwise anyone in the society can close it after 7 days (`close_poll`). The log records that a flat voted, not how; the tally is logged at close.
+- Demo society only (committee or MySociety team): `demo_fill_flat_votes(poll, lean)` enters votes for flats whose owners aren't on the app; `demo_fill_quotes(work)` enters sample quotes for invited vendors. `demo_reset` now clears works and named voters.
+- Checked in a rolled-back run: vote open at 229 of 460, closed at 231; 5 quotes needed above ₹1,00,000; quotes unsealed when all 5 were in; a link can't be used twice; the award went to the owners' choice.
 
 ## From Claude Code, 3 Dec 2026: the result recorded last counts (migration 15)
 
