@@ -95,3 +95,4 @@
 .eo-say { flex-wrap: nowrap; }
 .eo-say .input { flex: 1; min-width: 0; }
 .pad-h { padding: var(--s4) var(--s5) 0; font-size: var(--fs-md); }
+.wk-story-k svg, .wk-emergency h2 svg { width: 18px; height: 18px; flex: none; }
