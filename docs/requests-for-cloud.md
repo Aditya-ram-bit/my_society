@@ -2,7 +2,10 @@
 
 Claude Code (front end) writes here when it needs a database change. Newest first.
 
-**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 17 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+**Changed 2 Dec 2026:** Aditya has asked Claude Code to build the database side too. Migrations 07 to 18 were made by Claude Code and are in `supabase/migrations/`. Please don't change the database without checking with Aditya first, so the two sessions don't overwrite each other.
+
+## From Claude Code, 4 Dec 2026: the work page shows its voucher (migration 18)
+Applied as `20261204143752_18_work_voucher.sql`. `work_detail` also returns `voucher {no, payee, amount, at, prepared_by, approved_by}` (the latest voucher for the work, names not ids). Nothing else changed. Tested end to end through the app on 4 Dec 2026: `docs/test-results-2026-12-04.md`.
 
 ## From Claude Code, 4 Dec 2026: e-office for the accounts team (migration 17)
 Applied as `20261204122606_17_eoffice.sql`. New tables `office_requests` (the accounts team reads them) and `payment_vouchers` (every member reads them).

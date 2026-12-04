@@ -107,13 +107,13 @@ Tested on 1 Dec 2026, as each person, inside a transaction that was rolled back:
 
 ## 6. Tables (read-only from the browser)
 
-`societies`, `flats`, `profiles` (names), `profile_contacts` (phones, visible to self, the committee and MySociety only), `memberships`, `committee_posts`, `society_staff`, `platform_staff`, `access_requests`, `elections`, `election_results`, `handovers`, `handover_approvals`, `staff_requests`, `notifications`, `month_summaries`, `bills`, `bill_decisions`, `dues`, `payments`, `bank_lines`, `ledger_entries`, `audit_log`.
+`societies`, `flats`, `profiles` (names), `profile_contacts` (phones, visible to self, the committee and MySociety only), `memberships`, `committee_posts`, `society_staff`, `platform_staff`, `access_requests`, `elections`, `election_results`, `handovers`, `handover_approvals`, `staff_requests`, `notifications`, `month_summaries`, `bills`, `bill_decisions`, `dues`, `payments`, `bank_lines`, `ledger_entries`, `audit_log`, `works`, `work_polls`, `payment_vouchers`, and for the accounts team `office_requests`.
 
-Also `society_bank_accounts` (the account residents pay into by bank transfer; no read rule, given out only by `start_payment` to someone paying their own due) and `society_settings` (handover settings per society; members read their own society's, changed only through MySociety's two-person requests). `handover_codes` and `code_inbox` were removed on 2 Dec 2026 with the codes.
+Also `society_bank_accounts` (the account residents pay into by bank transfer; no read rule, given out only by `start_payment` to someone paying their own due) and `society_settings` (handover settings per society; members read their own society's, changed only through MySociety's two-person requests). `handover_codes` and `code_inbox` were removed on 2 Dec 2026 with the codes. `work_votes`, `flat_voters`, `work_vendor_invites` and `work_quotes` have no read rule: they are read only through `work_detail`, so quote amounts stay sealed until opening and ballots stay secret.
 
 Who reads what, briefly: members read their society's records, committee, bills, ledger, handovers and audit log. Residents see only their own flat's dues and payments. The committee and finance roles see all dues, payments and bank lines. Phone numbers are never visible to other residents.
 
-Storage bucket `society-docs` (private), one folder per society (`vv/...`). Members may upload election results into `vv/elections/`.
+Storage bucket `society-docs` (private), one folder per society (`vv/...`). Members may upload election results into `vv/elections/` and problem photos into `vv/works/`.
 
 ## 7. Actions (call with `supabase.rpc(name, args)`)
 
@@ -143,6 +143,25 @@ Storage bucket `society-docs` (private), one folder per society (`vv/...`). Memb
 | `society_owners` | members | `p_society` | `[{profile_id, full_name, flat_no}]` of active owners, no phone numbers; for picking who was elected |
 | `verify_audit_chain` | members | `p_society` | `{ok, checked, latest_fingerprint}` or `{ok:false, broken_at, ...}` |
 | `mark_notifications_read` | anyone | `p_ids` (optional) | count |
+| `report_issue` | members | `p_society, p_title, p_description, p_location, p_photo_path` (under `soc/works/`) | work id; the committee is told |
+| `record_inspection` | committee | `p_work, p_tech_name, p_report, p_repair_est, p_replace_est` | opens the owners' repair-or-replace vote (7 days) and tells every owner |
+| `emergency_fix` | committee | `p_work, p_amount` (1 to 25,000), `p_vendor, p_note` | approved without a vote; opens a ratify vote |
+| `set_flat_voter` | an owner of the flat | `p_flat, p_profile` (an owner of that flat) | names the flat's voter; a sole owner votes without this |
+| `cast_flat_vote` | the flat's voter | `p_poll, p_flat, p_choice` | one vote per flat; the log records that the flat voted, not how. Closes the vote once one choice has more than half of all flats or every flat has voted |
+| `close_poll` | members, after the deadline | `p_poll` | result, or no quorum (under half of all flats); a failed repair-or-replace vote goes back to reported |
+| `invite_vendors` | committee | `p_work, p_vendors [{name, phone}]` (up to 10), `p_days` | one-time links, shown once (stored as SHA-256 hashes). 5 quotes needed when the chosen estimate is above ₹1,00,000, else 3 |
+| `reissue_vendor_link` | committee | `p_invite` | a new link; the old one stops working |
+| `quote_invite`, `submit_quote` | anyone with the link (signed out) | `p_token` / `p_token, p_amount, p_warranty_months, p_timeline_days, p_past_work, p_note` | the work's details / quote sealed; a link works once |
+| `open_quotes` | committee, once every invited vendor has answered or after the deadline, and only with the required number of quotes | `p_work` | unseals every quote together (happens by itself when the last invited vendor answers) |
+| `shortlist_quotes` | committee | `p_work, p_quote_ids` (3), `p_reason` (needed when more than 3 came in) | opens the owners' vendor vote; with exactly 3 this happens by itself |
+| `work_progress` | committee | `p_work, p_step` (`start`, `update`, `complete`), `p_pct, p_note` | complete tells the owners and asks the accounts team to prepare payment |
+| `cancel_work` | committee | `p_work, p_reason` | cancelled |
+| `works_list`, `work_detail` | members | `p_society` / `p_work` | the list / everything the work page needs: polls (tally only after close), my flats' votes, invites (committee), quotes (after opening), `voucher {no, payee, amount, prepared_by, approved_by, at}` |
+| `demo_fill_flat_votes`, `demo_fill_quotes` | committee or MySociety team, demo society only | `p_poll, p_lean` / `p_work` | votes for flats whose owners aren't on the app (logged as demo votes) / sample quotes for invited vendors |
+| `office_ask` | treasurer or accountant | `p_society, p_kind, p_args` | answers from the books: check_payment, flat_dues, unpaid, collection, awaiting_match, unmatched_bank, bills_pending, bills_vendor, vendor_total, expense_by_category, month, works_to_pay, vouchers, requests |
+| `office_prepare` | accountant | `p_society, p_kind` (voucher, work_payment, reminders, reminder_flat, match_payments), `p_args, p_said` | request; summary and amount computed in the database; the treasurer is told |
+| `office_decide` | treasurer, never the preparer | `p_request, p_approve, p_note` (needed to reject) | confirming makes voucher `PV/<year>/<n>` (no money moves); a work payment re-checks the voted amount and closes the work |
+| `office_cancel`, `office_list` | the preparer / treasurer or accountant | `p_request` / `p_society` | withdrawn / `{me {prepares, confirms}, requests}` |
 | `demo_reset` | MySociety team | none | `{ok}` |
 
 Errors come back as plain sentences meant for the screen (for example "Only the person elected to this post can start its handover."). Show `error.message` as it is.
@@ -170,6 +189,15 @@ upi://pay?pa={vpa}&pn={payee}&am={amount}.00&cu=INR&tn={note}&tr={ref}
 Encode each value with `encodeURIComponent`. Show it as a QR code on a laptop and as an "Open UPI app" link on a phone. The demo UPI IDs end in `@demo`, which no UPI app accepts, so no money can move by accident. For a live ₹1 rehearsal, the team can put a real society UPI ID in `societies.upi_vpa`.
 
 Bank transfer shows the society's account from `society_bank_accounts`, each value with a Copy button, and the payment reference for the remarks. The resident says how it went (NEFT, IMPS or RTGS) and enters the reference. Formats: UPI and IMPS 12 digits; NEFT 16 letters and digits starting with the bank's 4-letter code; RTGS 22, the same way. Spaces and dashes are dropped and letters made capitals before checking. The demo account (IFSC `DEMO0000001`) can't receive money.
+
+### Work states
+
+```
+reported --(committee: technician's visit)--> option_vote --(owners: repair or replace)--> quoting
+quoting --(all quotes in, or deadline)--> shortlisting --(committee: 3 with a reason)--> vendor_vote
+vendor_vote --(owners)--> awarded --> in_progress --> completed --(accountant prepares, treasurer confirms)--> closed
+option_vote without quorum or tied --> reported.   Any state before completed --(committee, with a reason)--> cancelled
+```
 
 ### Payment states
 

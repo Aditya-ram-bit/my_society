@@ -1,6 +1,6 @@
 # MySociety demo (web and mobile, one codebase)
 
-A clickable demo for the 2 January 2027 pitch. All data is fictional. Online it uses a Supabase backend (phone sign-in, committee handovers with votes, paying dues by UPI or bank transfer, the tamper-evident society log). Offline it runs entirely in the browser.
+A clickable demo for the 2 January 2027 pitch. All data is fictional. Online it uses a Supabase backend (phone sign-in, committee handovers with votes, paying dues by UPI or bank transfer, works from a reported problem to the paid repair, the accounts team's e-office, the tamper-evident society log). Offline it runs entirely in the browser.
 
 ## Run it
 - **On your laptop:** in this folder run `python -m http.server 8765 --bind 127.0.0.1`, then open http://localhost:8765. Fingerprint confirmation (handing over a committee post) works only at `localhost` (the address set in Supabase, Authentication, Passkeys). The bind stops other devices on the Wi-Fi reading the folder (it holds `.env`).
@@ -8,6 +8,9 @@ A clickable demo for the 2 January 2027 pitch. All data is fictional. Online it 
 - **Share as a temporary website:** `powershell -ExecutionPolicy Bypass -File scripts\share.ps1` prints an https link that works on any phone or laptop while the window stays open. It needs cloudflared (`winget install --id Cloudflare.cloudflared --exact`); some Wi-Fi networks block it, and a phone hotspot works. It shares only the app's files, never `.env` or the docs. After a new commit, add `-Refresh` to update the running link without changing its address.
 - **Offline:** "Use the offline demo" on the sign-in card, or add `?offline=1`. Offline state (holds, votes, uploads, new societies) is saved in the browser; use **More, Reset demo data** before the pitch.
 - **Online demo story** (step 0 election, handover votes, paying by UPI or bank transfer, the accountant's import): `docs/backend-v1.md`, section 5. Test results: `docs/test-results-2026-12-03.md`.
+- **Works walkthrough** ("Solve a problem"): sign in as Sunita Pai (committee, owns D-101), open **Works**, press **Start the walkthrough**. It follows a burst STP pipe from the report to the paid repair on the real screens, with sample answers filled in; a card on each step says who acts and what the app does by itself. Demo society only.
+- **E-office** (accountant and treasurer): type or speak in English, Hindi or Kannada. Understanding runs on the presenting laptop with [Ollama](https://ollama.com): `winget install Ollama.Ollama`, then `ollama pull qwen2.5:3b`. Without it (or on a shared link) simple phrase rules take over. Change the model in `js/config.js` with `llm: { model: '...' }`.
+- **Several people at once:** each port keeps its own sign-in. `.claude/launch.json` starts 8765, 8766 and 8767, all bound to 127.0.0.1.
 - Never commit `.env` (database password and tokens). Only the publishable key belongs in `js/config.js`.
 
 ## Folder structure
@@ -29,6 +32,11 @@ mysociety/
     views-committee.js     today, bills, bill detail, decision log, approvals, uploads, console, CSV import
     views-society.js       sign-in, societies, join, register wizard, verification, more, demo tour
     app.js                 navigation by role, hash router, every click and form
+    backend.js             online mode: Supabase sign-in, reads, actions
+    views-backend.js       online screens: handovers, paying, collections, desk, log check
+    views-works.js         works: report, votes, sealed quotes, vendor link page, progress
+    story.js               the "Solve a problem" walkthrough (STP pipe burst)
+    eoffice.js             e-office: words to one action, answered or prepared for the treasurer
 ```
 
 ## Knobs you are most likely to tweak
@@ -57,4 +65,4 @@ Screens only read through `MS.sel.*` and write through `MS.act.*`: `js/store.js`
 Money figures are worked out in code from the data, never written by the assistant. Typed text is escaped before display; notices also drop links and markup.
 
 ## Not in this demo
-A payment gateway (residents pay the society's own UPI ID or bank account, and the accountant matches the reference), binding votes, real SMS or DigiLocker, our own video, gate or facility features, WhatsApp messages. Offline mode doesn't keep uploaded files.
+A payment gateway (residents pay the society's own UPI ID or bank account, and the accountant matches the reference), binding votes other than the works votes (repair or replace, and the vendor), real SMS or DigiLocker, our own video, gate or facility features, WhatsApp messages. Offline mode doesn't keep uploaded files.
