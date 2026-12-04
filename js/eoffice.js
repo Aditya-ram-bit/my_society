@@ -168,7 +168,7 @@ window.MS = window.MS || {};
     if (u.action === 'bills_vendor' || u.action === 'vendor_total') a.vendor = inText(x.vendor, text) ? String(x.vendor).trim() : vendorFrom(text);
     if (u.action === 'work_payment' && x.work && inText(x.work, text)) a.work = String(x.work).trim();
     Object.keys(a).forEach(k => { if (a[k] == null || a[k] === '') delete a[k]; });
-    return Object.assign({}, u, { args: a, tone: u.tone === 'casual' || u.tone === 'formal' ? u.tone : (casual(text) ? 'casual' : 'formal') });
+    return Object.assign({}, u, { args: a, tone: casual(text) || u.tone === 'casual' ? 'casual' : 'formal' });
   };
 
   /* ---------- answers: facts from the database, said plainly ---------- */
@@ -253,25 +253,32 @@ window.MS = window.MS || {};
         '<section class="panel pad stack eo-chat"><div class="eo-log" id="eo-log" aria-live="polite">' +
           (O.log.length ? O.log.map(m => '<div class="eo-msg ' + m.who + '">' + m.html + '</div>').join('') : '<div class="eo-msg app">' + HELP + '</div>') +
           (O.busy ? '<div class="eo-msg app muted">Working…</div>' : '') + '</div>' +
-          '<form data-eoform="say" class="cluster eo-say"><input class="input" id="eo-in" name="q" autocomplete="off" placeholder="For example: Has B-702 paid?" aria-label="Ask or instruct"' + (O.busy ? ' disabled' : '') + '>' +
+          '<form data-eoform="say" class="cluster eo-say"><input class="input" id="eo-in" name="q" autocomplete="off" placeholder="For example: Has B-702 paid?" aria-label="Ask or instruct" value="' + esc((document.getElementById('eo-in') || {}).value || '') + '"' + (O.busy ? ' disabled' : '') + '>' +
           MS.dictate.button('eo-in', 'Speak') + '<button class="btn btn-primary" type="submit"' + (O.busy ? ' disabled' : '') + '>' + I('send') + '<span class="sr-only">Send</span></button></form>' +
           '<p class="faint">' + mode + '</p></section>' +
         (done.length ? '<section class="panel" style="margin-top:16px"><h2 class="pad-h">Recent</h2><ul class="rows">' + done.map(reqRow).join('') + '</ul></section>' : '') + '</div>';
     }
   };
-  // after each render: keep the newest message in view
-  const scroll = () => { const l = document.getElementById('eo-log'); if (l) l.scrollTop = l.scrollHeight; };
+  // after each render: keep the newest message in view, and while someone is chatting keep the cursor in the box
+  // (the list reloads in the background after a prepare and redraws the page; typing must not go nowhere)
+  const scroll = () => {
+    const l = document.getElementById('eo-log'); if (!l) return;
+    l.scrollTop = l.scrollHeight;
+    const i = document.getElementById('eo-in'), a = document.activeElement;
+    if (O.typing && i && !i.disabled && a !== i && (!a || a === document.body)) i.focus();
+  };
   new MutationObserver(scroll).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('pointerdown', e => { O.typing = !!e.target.closest('.eo-say'); }, true);
 
   document.addEventListener('submit', e => {
     const f = e.target.closest('form[data-eoform]'); if (!f) return;
     e.preventDefault();
-    if (f.dataset.eoform === 'say') { const q = f.elements.q.value; f.elements.q.value = ''; handle(q); }
+    if (f.dataset.eoform === 'say') { const q = f.elements.q.value; f.elements.q.value = ''; O.typing = true; handle(q); }
     if (f.dataset.eoform === 'no') decide(f.dataset.id, false, f.elements.note.value, f.querySelector('[type="submit"]'), f.querySelector('.err-msg'));
   });
   // Speaking: the answer goes in as soon as the sentence ends
   document.addEventListener('click', e => {
-    const m = e.target.closest('[data-wk="mic"][data-t="eo-in"]'); if (m) { e.stopImmediatePropagation(); MS.dictate.start(m, el => { const v = el.value; el.value = ''; handle(v); }); return; }
+    const m = e.target.closest('[data-wk="mic"][data-t="eo-in"]'); if (m) { e.stopImmediatePropagation(); O.typing = false; MS.dictate.start(m, el => { const v = el.value; el.value = ''; handle(v); }); return; }
     const el = e.target.closest('[data-eo]'); if (!el) return;
     const id = el.dataset.id, k = el.dataset.eo;
     if (k === 'ok') decide(id, true, null, el);

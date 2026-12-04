@@ -231,7 +231,9 @@ window.MS = window.MS || {};
         '<label class="field" style="flex:1"><span>Note</span><input class="input" name="note" maxlength="500" placeholder="For example: old pipe removed"></label></div>' +
         '<div class="cluster"><button class="btn btn-ghost" type="submit">Update progress</button><button class="btn btn-primary" type="button" data-wk="progress" data-s="complete" data-id="' + w.id + '">' + I('check') + 'Work is complete</button></div></form>';
       // 8. Payment
-      const s8 = w.status === 'closed' ? '<p>Paid and closed.</p>' : '<p class="faint">The accountant prepares the payment voucher in the e-office; the treasurer confirms it. The society log keeps both.</p>';
+      const v = d.voucher;
+      const s8 = v ? '<p>Voucher <a href="#log">' + esc(v.no) + '</a>: ' + U.inr(v.amount) + ' to ' + esc(v.payee) + '. Prepared by ' + esc(v.prepared_by) + ', confirmed by ' + esc(v.approved_by) + ', ' + esc(U.dateTime(v.at)) + '.</p>'
+        : w.status === 'closed' ? '<p>Paid and closed.</p>' : '<p class="faint">The accountant prepares the payment voucher in the e-office; the treasurer confirms it. The society log keeps both.</p>';
 
       const emergency = emergencyPanel(w, ratP, pollCard, com, finished);
       const nextLine = ({
