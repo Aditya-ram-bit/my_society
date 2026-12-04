@@ -63,3 +63,21 @@
 
 /* More page on a phone: sections that are not bottom tabs (the sidebar shows them on a laptop) */
 @media (min-width: 980px) { .more-sections { display: none; } }
+
+/* Works (js/views-works.js) */
+.wk-steps .ho-step.todo { opacity: .62; }
+.wk-steps .ho-step > * + * { margin-top: var(--s2); }
+.wk-say { flex-wrap: nowrap; align-items: flex-start; }
+.wk-say .input { flex: 1; min-width: 0; }
+.wk-photo { display: block; max-width: min(100%, 420px); border-radius: var(--r-md); border: 1px solid var(--rule); }
+.wk-table { overflow-x: auto; }
+.wk-table .q-table { min-width: 560px; }
+.wk-short td { background: var(--brand-bg, var(--surface-2)); }
+.wk-demo { border-top: 1px dashed var(--rule); padding-top: var(--s3); margin-top: var(--s3); }
+.wk-emergency { margin-bottom: var(--s4); border-left: 4px solid var(--warn); }
+.wk-emergency h2 { display: flex; gap: var(--s2); align-items: center; font-size: var(--fs-md); }
+.wk-url { word-break: break-all; }
+.wk-links .row-end { flex-wrap: wrap; justify-content: flex-end; }
+.wk-q { max-width: 640px; margin: 0 auto; padding: var(--s5) var(--s4); }
+.wk-q > * + * { margin-top: var(--s4); }
+.wk-q-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
